@@ -8,6 +8,7 @@
     "scheme": "myfinance",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.myfinance.app",
       "icon": "./assets/expo.icon",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock MyFinance securely using Face ID.",
@@ -16,6 +17,7 @@
       }
     },
     "android": {
+      "package": "com.myfinance.app",
       "adaptiveIcon": {
         "backgroundColor": "#0F172A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
