@@ -18,6 +18,7 @@ import { answerOfflineAssistantQuery, generateOfflineInsights } from '@/services
 import { speakTextSafely } from '@/services/voiceEntry';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { formatCurrency, formatMonthLabel, getMonthKey, shiftMonthKey } from '@/utils/format';
+import { computeCategoryNetSpend, summarizeTransactions } from '@/utils/transactionMetrics';
 
 interface ChatMessage {
   id: string;
@@ -59,15 +60,11 @@ export default function AnalyticsScreen() {
 
   const monthStats = useMemo(() => {
     const monthTxns = transactions.filter((t) => t.date.startsWith(selectedMonth));
-    const income = monthTxns.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-    const expense = monthTxns.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const summary = summarizeTransactions(monthTxns);
+    const income = summary.income;
+    const expense = summary.expense;
 
-    const byCat = new Map<string, number>();
-    for (const t of monthTxns) {
-      if (t.type === 'expense') {
-        byCat.set(t.categoryId, (byCat.get(t.categoryId) || 0) + t.amount);
-      }
-    }
+    const byCat = computeCategoryNetSpend(monthTxns);
     const slices: DonutSlice[] = Array.from(byCat.entries())
       .sort((a, b) => b[1] - a[1])
       .map(([catId, value]) => {
@@ -80,10 +77,12 @@ export default function AnalyticsScreen() {
         };
       });
 
-    // Daily trend for selected month (grouped into 6 buckets or days with activity)
+    // Daily trend for selected month (net daily spend)
     const dailyMap = new Map<string, number>();
     for (const t of monthTxns) {
-      if (t.type === 'expense') {
+      if (t.isRefund) {
+        dailyMap.set(t.date, Math.max(0, (dailyMap.get(t.date) || 0) - t.amount));
+      } else if (t.type === 'expense') {
         dailyMap.set(t.date, (dailyMap.get(t.date) || 0) + t.amount);
       }
     }
@@ -105,11 +104,10 @@ export default function AnalyticsScreen() {
     }
     return keys.map((k) => {
       const mTxns = transactions.filter((t) => t.date.startsWith(k));
-      const inc = mTxns.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const exp = mTxns.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const sum = summarizeTransactions(mTxns);
       const [y, m] = k.split('-').map(Number);
       const label = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'short' });
-      return { label, income: inc, expense: exp };
+      return { label, income: sum.income, expense: sum.expense };
     });
   }, [transactions, selectedMonth]);
 

@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 
 import { Account, Category, Transaction } from '@/types/finance';
 import { formatCurrency, getTodayISO } from '@/utils/format';
+import { summarizeTransactions } from '@/utils/transactionMetrics';
 
 function escapeCsvCell(value: string | number | null | undefined): string {
   const str = String(value ?? '');
@@ -76,12 +77,9 @@ export async function exportFinancialReportToPDF(params: {
     const catMap = new Map(params.categories.map((c) => [c.id, c.name]));
     const accMap = new Map(params.accounts.map((a) => [a.id, a.name]));
 
-    const totalIncome = params.transactions
-      .filter((t) => t.type === 'income')
-      .reduce((sum, t) => sum + t.amount, 0);
-    const totalExpense = params.transactions
-      .filter((t) => t.type === 'expense')
-      .reduce((sum, t) => sum + t.amount, 0);
+    const summary = summarizeTransactions(params.transactions);
+    const totalIncome = summary.income;
+    const totalExpense = summary.expense;
     const netBalance = params.accounts.reduce((sum, a) => sum + a.balance, 0);
 
     const rowsHtml = params.transactions

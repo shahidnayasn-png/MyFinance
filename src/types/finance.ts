@@ -40,6 +40,7 @@ export interface Transaction {
   date: string; // YYYY-MM-DD
   timestamp: string; // ISO datetime
   recurringId: string | null;
+  isRefund?: boolean;
   createdAt: string;
 }
 
@@ -136,6 +137,75 @@ export interface RuntimeCapabilities {
   sharingSupported: boolean;
   filePickerSupported: boolean;
   cameraSupported: boolean;
+}
+
+export type SmsImportPeriod = '7d' | '30d' | '90d' | 'custom' | 'new_only';
+
+export type SmsClassification =
+  | 'expense'
+  | 'income'
+  | 'refund'
+  | 'transfer'
+  | 'needs_review';
+
+export type DetectedTransactionStatus = 'pending' | 'confirmed' | 'ignored' | 'deleted';
+
+export interface SmsDetectionSettings {
+  enabled: boolean;
+  importPeriod: SmsImportPeriod;
+  customStartDate: string | null;
+  customEndDate: string | null;
+  lastScanAt: string | null;
+  lastScanStatus: string | null;
+  autoScanOnOpen: boolean;
+  updatedAt: string;
+}
+
+export interface DetectedTransaction {
+  id: string;
+  dedupKey: string;
+  smsMessageId: string | null;
+  senderId: string;
+  referenceNumber: string | null;
+  amount: number;
+  currency: string;
+  classification: SmsClassification;
+  merchant: string;
+  bankName: string | null;
+  accountSuffix: string | null;
+  suggestedCategoryId: string;
+  suggestedAccountId: string | null;
+  transactionDate: string; // YYYY-MM-DD
+  transactionTime: string; // HH:mm:ss
+  detectionSource: 'Bank SMS' | 'Manual SMS Import';
+  confidence: 'high' | 'medium' | 'low';
+  status: DetectedTransactionStatus;
+  confirmedTransactionId: string | null;
+  notes: string;
+  createdAt: string;
+}
+
+export interface SmsProcessingRecord {
+  id: string;
+  dedupKey: string;
+  smsMessageId: string | null;
+  senderId: string;
+  referenceNumber: string | null;
+  amount: number | null;
+  transactionDate: string | null;
+  accountSuffix: string | null;
+  outcome: string;
+  processedAt: string;
+}
+
+export interface MerchantCategoryRule {
+  id: string;
+  merchantKey: string;
+  merchantDisplay: string;
+  categoryId: string;
+  assignCount: number;
+  isConfirmedRule: boolean;
+  updatedAt: string;
 }
 
 export interface BackupPayload {

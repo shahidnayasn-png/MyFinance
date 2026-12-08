@@ -7,10 +7,15 @@ import {
   BackupPayload,
   Budget,
   Category,
+  DetectedTransaction,
   Loan,
   LoanPayment,
+  MerchantCategoryRule,
   RecurringRule,
   SavingsGoal,
+  SmsDetectionSettings,
+  SmsImportPeriod,
+  SmsProcessingRecord,
   ThemeMode,
   Transaction,
 } from '@/types/finance';
@@ -19,11 +24,33 @@ import { generateId, getMonthKey, getTodayISO, shiftMonthKey, toISODate } from '
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
+async function runMigrations(db: SQLite.SQLiteDatabase) {
+  const versionRow = await db.getFirstAsync<{ user_version: number }>(`PRAGMA user_version`);
+  const currentVersion = Number(versionRow?.user_version ?? 0);
+
+  if (currentVersion < 2) {
+    // Safely add is_refund column to existing transactions table if upgrading from v1
+    const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(transactions)`);
+    const hasIsRefund = cols.some((c) => c.name === 'is_refund');
+    if (!hasIsRefund) {
+      await db.execAsync(`ALTER TABLE transactions ADD COLUMN is_refund INTEGER NOT NULL DEFAULT 0`);
+    }
+    const nowIso = new Date().toISOString();
+    await db.runAsync(
+      `INSERT OR IGNORE INTO sms_detection_settings (id, enabled, import_period, auto_scan_on_open, updated_at)
+       VALUES (1, 0, 'new_only', 1, ?)`,
+      [nowIso]
+    );
+    await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  }
+}
+
 export async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
       const db = await SQLite.openDatabaseAsync('myfinance.db');
       await db.execAsync(CREATE_TABLES_SQL);
+      await runMigrations(db);
       await seedInitialDataIfEmpty(db);
       return db;
     })();
@@ -622,6 +649,7 @@ export async function loadAllState(): Promise<{
       date: r.date,
       timestamp: r.timestamp,
       recurringId: r.recurring_id ?? null,
+      isRefund: Boolean(r.is_refund),
       createdAt: r.created_at,
     })),
     budgets: bdgRows.map((r) => ({
@@ -693,10 +721,14 @@ export async function loadAllState(): Promise<{
 
 async function applyTransactionBalanceDelta(
   txn: SQLite.SQLiteDatabase,
-  t: Pick<Transaction, 'type' | 'amount' | 'accountId' | 'toAccountId'>,
+  t: Pick<Transaction, 'type' | 'amount' | 'accountId' | 'toAccountId' | 'isRefund'>,
   multiplier: 1 | -1
 ) {
   const amt = t.amount * multiplier;
+  if (t.isRefund) {
+    await txn.runAsync(`UPDATE accounts SET balance = balance + ? WHERE id = ?`, [amt, t.accountId]);
+    return;
+  }
   if (t.type === 'expense') {
     await txn.runAsync(`UPDATE accounts SET balance = balance - ? WHERE id = ?`, [amt, t.accountId]);
   } else if (t.type === 'income') {
@@ -718,13 +750,14 @@ export async function dbInsertTransaction(
     ...input,
     id: generateId('txn'),
     timestamp: `${input.date}T${nowIso.slice(11)}`,
+    isRefund: Boolean(input.isRefund),
     createdAt: nowIso,
   };
 
   await db.withExclusiveTransactionAsync(async (txn) => {
     await txn.runAsync(
-      `INSERT INTO transactions (id, type, amount, category_id, account_id, to_account_id, title, note, receipt_uri, date, timestamp, recurring_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO transactions (id, type, amount, category_id, account_id, to_account_id, title, note, receipt_uri, date, timestamp, recurring_id, is_refund, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         item.id,
         item.type,
@@ -738,6 +771,7 @@ export async function dbInsertTransaction(
         item.date,
         item.timestamp,
         item.recurringId,
+        item.isRefund ? 1 : 0,
         item.createdAt,
       ]
     );
@@ -761,6 +795,7 @@ export async function dbUpdateTransaction(updated: Transaction) {
           amount: Number(existing.amount),
           accountId: existing.account_id,
           toAccountId: existing.to_account_id ?? null,
+          isRefund: Boolean(existing.is_refund),
         },
         -1
       );
@@ -768,7 +803,7 @@ export async function dbUpdateTransaction(updated: Transaction) {
 
     await txn.runAsync(
       `UPDATE transactions
-       SET type = ?, amount = ?, category_id = ?, account_id = ?, to_account_id = ?, title = ?, note = ?, receipt_uri = ?, date = ?, timestamp = ?
+       SET type = ?, amount = ?, category_id = ?, account_id = ?, to_account_id = ?, title = ?, note = ?, receipt_uri = ?, date = ?, timestamp = ?, is_refund = ?
        WHERE id = ?`,
       [
         updated.type,
@@ -781,6 +816,7 @@ export async function dbUpdateTransaction(updated: Transaction) {
         updated.receiptUri,
         updated.date,
         `${updated.date}T${updated.timestamp.slice(11) || '12:00:00.000Z'}`,
+        updated.isRefund ? 1 : 0,
         updated.id,
       ]
     );
@@ -803,6 +839,7 @@ export async function dbDeleteTransaction(id: string) {
         amount: Number(existing.amount),
         accountId: existing.account_id,
         toAccountId: existing.to_account_id ?? null,
+        isRefund: Boolean(existing.is_refund),
       },
       -1
     );
@@ -1096,8 +1133,8 @@ export async function dbRestoreBackup(payload: BackupPayload) {
 
     for (const t of payload.data.transactions ?? []) {
       await txn.runAsync(
-        `INSERT INTO transactions (id, type, amount, category_id, account_id, to_account_id, title, note, receipt_uri, date, timestamp, recurring_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO transactions (id, type, amount, category_id, account_id, to_account_id, title, note, receipt_uri, date, timestamp, recurring_id, is_refund, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           t.id,
           t.type,
@@ -1111,6 +1148,7 @@ export async function dbRestoreBackup(payload: BackupPayload) {
           t.date,
           t.timestamp,
           t.recurringId ?? null,
+          t.isRefund ? 1 : 0,
           t.createdAt,
         ]
       );

@@ -23,22 +23,25 @@ export function TransactionRow({
   palette: FinancePalette;
   onPress?: () => void;
 }) {
-  const isIncome = transaction.type === 'income';
+  const isRefund = Boolean(transaction.isRefund);
+  const isIncome = transaction.type === 'income' && !isRefund;
   const isTransfer = transaction.type === 'transfer';
 
-  const amountColor = isIncome
+  const amountColor = isRefund
+    ? palette.income
+    : isIncome
     ? palette.income
     : isTransfer
     ? palette.transfer
     : palette.expense;
 
-  const prefix = isIncome ? '+' : isTransfer ? '' : '-';
+  const prefix = isIncome || isRefund ? '+' : isTransfer ? '' : '-';
   const iconName = (category?.icon || (isTransfer ? 'swap-horizontal' : 'cash')) as any;
   const badgeColor = category?.color || palette.primary;
 
   const subtitle = isTransfer
     ? `${account?.name || 'Account'} → ${toAccount?.name || 'Account'} • ${formatShortDate(transaction.date)}`
-    : `${category?.name || 'Other'} • ${account?.name || 'Account'} • ${formatShortDate(transaction.date)}`;
+    : `${isRefund ? 'Refund • ' : ''}${category?.name || 'Other'} • ${account?.name || 'Account'} • ${formatShortDate(transaction.date)}`;
 
   return (
     <Pressable

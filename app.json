@@ -52,7 +52,13 @@
       "expo-secure-store",
       "expo-local-authentication",
       "expo-image-picker",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "./plugins/withBankSmsDetection",
+        {
+          "enableAutoSmsPermissions": true
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

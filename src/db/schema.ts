@@ -1,6 +1,6 @@
 import { Category } from '@/types/finance';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export const CREATE_TABLES_SQL = `
 PRAGMA journal_mode = WAL;
@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS accounts (
   color TEXT NOT NULL,
   icon TEXT NOT NULL,
   is_default INTEGER NOT NULL DEFAULT 0,
+  is_refund INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -40,6 +41,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   date TEXT NOT NULL,
   timestamp TEXT NOT NULL,
   recurring_id TEXT,
+  is_refund INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -66,6 +68,7 @@ CREATE TABLE IF NOT EXISTS goals (
   icon TEXT NOT NULL,
   color TEXT NOT NULL,
   account_id TEXT,
+  is_refund INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -83,6 +86,7 @@ CREATE TABLE IF NOT EXISTS recurring_rules (
   notification_id TEXT,
   is_active INTEGER NOT NULL DEFAULT 1,
   last_processed_date TEXT,
+  is_refund INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -102,6 +106,7 @@ CREATE TABLE IF NOT EXISTS loans (
   reminder_enabled INTEGER NOT NULL DEFAULT 1,
   notification_id TEXT,
   status TEXT NOT NULL DEFAULT 'active',
+  is_refund INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
@@ -113,12 +118,76 @@ CREATE TABLE IF NOT EXISTS loan_payments (
   interest_part REAL NOT NULL,
   payment_date TEXT NOT NULL,
   transaction_id TEXT,
+  is_refund INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sms_detection_settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  enabled INTEGER NOT NULL DEFAULT 0,
+  import_period TEXT NOT NULL DEFAULT 'new_only',
+  custom_start_date TEXT,
+  custom_end_date TEXT,
+  last_scan_at TEXT,
+  last_scan_status TEXT,
+  auto_scan_on_open INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS detected_transactions (
+  id TEXT PRIMARY KEY,
+  dedup_key TEXT NOT NULL UNIQUE,
+  sms_message_id TEXT,
+  sender_id TEXT NOT NULL,
+  reference_number TEXT,
+  amount REAL NOT NULL DEFAULT 0,
+  currency TEXT NOT NULL DEFAULT 'INR',
+  classification TEXT NOT NULL,
+  merchant TEXT NOT NULL,
+  bank_name TEXT,
+  account_suffix TEXT,
+  suggested_category_id TEXT NOT NULL,
+  suggested_account_id TEXT,
+  transaction_date TEXT NOT NULL,
+  transaction_time TEXT NOT NULL,
+  detection_source TEXT NOT NULL DEFAULT 'Bank SMS',
+  confidence TEXT NOT NULL DEFAULT 'medium',
+  status TEXT NOT NULL DEFAULT 'pending',
+  confirmed_transaction_id TEXT,
+  notes TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_detected_status ON detected_transactions(status, transaction_date DESC);
+
+CREATE TABLE IF NOT EXISTS sms_processing_records (
+  id TEXT PRIMARY KEY,
+  dedup_key TEXT NOT NULL UNIQUE,
+  sms_message_id TEXT,
+  sender_id TEXT NOT NULL,
+  reference_number TEXT,
+  amount REAL,
+  transaction_date TEXT,
+  account_suffix TEXT,
+  outcome TEXT NOT NULL,
+  processed_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_sms_proc_ref ON sms_processing_records(reference_number);
+
+CREATE TABLE IF NOT EXISTS merchant_category_rules (
+  id TEXT PRIMARY KEY,
+  merchant_key TEXT NOT NULL UNIQUE,
+  merchant_display TEXT NOT NULL,
+  category_id TEXT NOT NULL,
+  assign_count INTEGER NOT NULL DEFAULT 1,
+  is_confirmed_rule INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
 );
 `;
 
