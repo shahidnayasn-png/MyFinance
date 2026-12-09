@@ -117,7 +117,7 @@ class BankSmsModule(private val reactCtx: ReactApplicationContext) :
 
     override fun onRequestPermissionsResult(
         requestCode: Int,
-        permissions: Array<out String>,
+        permissions: Array<String>,
         grantResults: IntArray
     ): Boolean {
         if (requestCode != SMS_PERMISSION_REQUEST_CODE) return false
