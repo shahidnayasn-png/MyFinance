@@ -19,6 +19,8 @@ export default function PlanningHubScreen() {
   const loans = useFinanceStore((s) => s.loans);
   const settings = useFinanceStore((s) => s.settings);
   const capabilities = useFinanceStore((s) => s.capabilities);
+  const detectedTransactions = useFinanceStore((s) => s.detectedTransactions);
+  const smsSettings = useFinanceStore((s) => s.smsSettings);
 
   const activeLoans = loans.filter((l) => l.status === 'active');
   const totalDebt = activeLoans.reduce((s, l) => s + l.remainingPrincipal, 0);
@@ -75,6 +77,18 @@ export default function PlanningHubScreen() {
       icon: 'notifications',
       color: '#EC4899',
       route: '/notifications' as const,
+    },
+    {
+      title: 'Detected Transactions',
+      subtitle:
+        detectedTransactions.length > 0
+          ? `${detectedTransactions.length} pending Bank SMS review`
+          : smsSettings.enabled
+          ? 'Smart Bank SMS Detection active'
+          : 'Review detected or manually imported bank SMS',
+      icon: 'chatbox-ellipses',
+      color: '#F59E0B',
+      route: '/detected-transactions' as const,
     },
     {
       title: 'Security, Theme & Expo Go',

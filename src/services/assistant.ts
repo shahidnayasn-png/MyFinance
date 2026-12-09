@@ -8,6 +8,7 @@ import {
   Transaction,
 } from '@/types/finance';
 import { formatCurrency, getMonthKey, shiftMonthKey } from '@/utils/format';
+import { computeCategoryNetSpend, summarizeTransactions } from '@/utils/transactionMetrics';
 
 export interface FinancialInsight {
   id: string;
@@ -54,15 +55,11 @@ export function generateOfflineInsights(params: {
   const curTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
   const prevTxns = transactions.filter((t) => t.date.startsWith(prevMonth));
 
-  const monthlyIncome = curTxns
-    .filter((t) => t.type === 'income')
-    .reduce((s, t) => s + t.amount, 0);
-  const monthlyExpense = curTxns
-    .filter((t) => t.type === 'expense')
-    .reduce((s, t) => s + t.amount, 0);
-  const prevExpense = prevTxns
-    .filter((t) => t.type === 'expense')
-    .reduce((s, t) => s + t.amount, 0);
+  const curSummary = summarizeTransactions(curTxns);
+  const prevSummary = summarizeTransactions(prevTxns);
+  const monthlyIncome = curSummary.income;
+  const monthlyExpense = curSummary.expense;
+  const prevExpense = prevSummary.expense;
 
   const savingsRate =
     monthlyIncome > 0 ? Math.round(((monthlyIncome - monthlyExpense) / monthlyIncome) * 100) : 0;
@@ -105,12 +102,7 @@ export function generateOfflineInsights(params: {
   }
 
   // 2. Top spending category & MoM delta
-  const byCategory = new Map<string, number>();
-  for (const t of curTxns) {
-    if (t.type === 'expense') {
-      byCategory.set(t.categoryId, (byCategory.get(t.categoryId) || 0) + t.amount);
-    }
-  }
+  const byCategory = computeCategoryNetSpend(curTxns);
   const sortedCats = Array.from(byCategory.entries()).sort((a, b) => b[1] - a[1]);
   if (sortedCats.length > 0) {
     const [topCatId, topAmt] = sortedCats[0];
@@ -292,8 +284,9 @@ export function answerOfflineAssistantQuery(
   const curTxns = transactions.filter((t) => t.date.startsWith(currentMonth));
   const catMap = new Map(categories.map((c) => [c.id, c]));
 
-  const income = curTxns.filter((t) => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-  const expense = curTxns.filter((t) => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const curSummary = summarizeTransactions(curTxns);
+  const income = curSummary.income;
+  const expense = curSummary.expense;
   const netWorth = accounts.reduce((s, a) => s + a.balance, 0);
 
   // Category-specific query
@@ -304,9 +297,7 @@ export function answerOfflineAssistantQuery(
       .some((w) => w.length >= 3 && q.includes(w))
   );
   if (matchedCat) {
-    const catTotal = curTxns
-      .filter((t) => t.type === 'expense' && t.categoryId === matchedCat.id)
-      .reduce((s, t) => s + t.amount, 0);
+    const catTotal = computeCategoryNetSpend(curTxns).get(matchedCat.id) || 0;
     const budget = budgets.find((b) => b.month === currentMonth && b.categoryId === matchedCat.id);
     let reply = `This month you spent ${formatCurrency(catTotal, currencySymbol)} on ${matchedCat.name}.`;
     if (budget) {

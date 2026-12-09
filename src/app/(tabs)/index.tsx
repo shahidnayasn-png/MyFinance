@@ -12,6 +12,7 @@ import { generateOfflineInsights } from '@/services/assistant';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { Transaction, TransactionType } from '@/types/finance';
 import { formatCurrency, formatMonthLabel, getMonthKey } from '@/utils/format';
+import { computeCategoryNetSpend, summarizeTransactions } from '@/utils/transactionMetrics';
 
 export default function DashboardScreen() {
   const palette = usePalette();
@@ -25,6 +26,7 @@ export default function DashboardScreen() {
   const recurringRules = useFinanceStore((s) => s.recurringRules);
   const loans = useFinanceStore((s) => s.loans);
   const settings = useFinanceStore((s) => s.settings);
+  const detectedTransactions = useFinanceStore((s) => s.detectedTransactions);
   const lockApp = useFinanceStore((s) => s.lockApp);
 
   const [modalVisible, setModalVisible] = useState(false);
@@ -40,29 +42,24 @@ export default function DashboardScreen() {
 
   const { monthIncome, monthExpense, todayExpense } = useMemo(() => {
     const todayStr = new Date().toISOString().slice(0, 10);
-    let inc = 0;
-    let exp = 0;
-    let tod = 0;
-    for (const t of transactions) {
-      if (t.date.startsWith(currentMonth)) {
-        if (t.type === 'income') inc += t.amount;
-        else if (t.type === 'expense') exp += t.amount;
-      }
-      if (t.date === todayStr && t.type === 'expense') {
-        tod += t.amount;
-      }
-    }
-    return { monthIncome: inc, monthExpense: exp, todayExpense: tod };
+    const monthSummary = summarizeTransactions(
+      transactions.filter((t) => t.date.startsWith(currentMonth))
+    );
+    const todaySummary = summarizeTransactions(
+      transactions.filter((t) => t.date === todayStr)
+    );
+    return {
+      monthIncome: monthSummary.income,
+      monthExpense: monthSummary.expense,
+      todayExpense: todaySummary.expense,
+    };
   }, [transactions, currentMonth]);
 
   const budgetSummary = useMemo(() => {
     const monthBudgets = budgets.filter((b) => b.month === currentMonth);
-    const spentMap = new Map<string, number>();
-    for (const t of transactions) {
-      if (t.type === 'expense' && t.date.startsWith(currentMonth)) {
-        spentMap.set(t.categoryId, (spentMap.get(t.categoryId) || 0) + t.amount);
-      }
-    }
+    const spentMap = computeCategoryNetSpend(
+      transactions.filter((t) => t.date.startsWith(currentMonth))
+    );
     return monthBudgets.map((b) => {
       const spent = spentMap.get(b.categoryId) || 0;
       const pct = b.limitAmount > 0 ? Math.min(1.5, spent / b.limitAmount) : 0;
@@ -250,6 +247,30 @@ export default function DashboardScreen() {
             </Pressable>
           ))}
         </ScrollView>
+
+        {/* Pending Bank SMS Review Banner (only shown when pending items exist) */}
+        {detectedTransactions.length > 0 && (
+          <Pressable
+            onPress={() => router.push('/detected-transactions')}
+            style={[
+              styles.insightCard,
+              { backgroundColor: palette.warningSoft, borderColor: palette.warning },
+            ]}
+          >
+            <View style={[styles.scoreBadge, { backgroundColor: palette.surface }]}>
+              <Ionicons name="chatbox-ellipses" size={20} color={palette.warning} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={[styles.insightTitle, { color: palette.text }]}>
+                {detectedTransactions.length} Detected Bank SMS Pending Review
+              </Text>
+              <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+                Tap to review, edit category, or confirm before adding to totals.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={palette.warning} />
+          </Pressable>
+        )}
 
         {/* Offline Insight Banner */}
         <Pressable

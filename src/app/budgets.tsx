@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { formatCurrency, formatMonthLabel, getMonthKey, shiftMonthKey } from '@/utils/format';
+import { computeCategoryNetSpend } from '@/utils/transactionMetrics';
 
 export default function BudgetsScreen() {
   const palette = usePalette();
@@ -27,15 +28,10 @@ export default function BudgetsScreen() {
   );
   const catMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
-  const spentMap = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const t of transactions) {
-      if (t.type === 'expense' && t.date.startsWith(monthKey)) {
-        map.set(t.categoryId, (map.get(t.categoryId) || 0) + t.amount);
-      }
-    }
-    return map;
-  }, [transactions, monthKey]);
+  const spentMap = useMemo(
+    () => computeCategoryNetSpend(transactions.filter((t) => t.date.startsWith(monthKey))),
+    [transactions, monthKey]
+  );
 
   const monthBudgets = useMemo(
     () => budgets.filter((b) => b.month === monthKey),

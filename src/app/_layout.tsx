@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { LockScreen } from '@/components/LockScreen';
 import { usePalette } from '@/hooks/usePalette';
+import { subscribeToIncomingNativeSms } from '@/services/smsNativeBridge';
 import { useFinanceStore } from '@/store/useFinanceStore';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -15,13 +16,22 @@ export default function RootLayout() {
   const palette = usePalette();
   const isInitialized = useFinanceStore((s) => s.isInitialized);
   const isLocked = useFinanceStore((s) => s.isLocked);
+  const smsEnabled = useFinanceStore((s) => s.smsSettings.enabled);
   const initializeApp = useFinanceStore((s) => s.initializeApp);
+  const handleIncomingNativeSms = useFinanceStore((s) => s.handleIncomingNativeSms);
 
   useEffect(() => {
     initializeApp().finally(() => {
       SplashScreen.hideAsync().catch(() => {});
     });
   }, [initializeApp]);
+
+  useEffect(() => {
+    if (!isInitialized || !smsEnabled) return;
+    return subscribeToIncomingNativeSms((msg) => {
+      handleIncomingNativeSms(msg);
+    });
+  }, [isInitialized, smsEnabled, handleIncomingNativeSms]);
 
   const navTheme =
     palette.mode === 'dark'
@@ -86,6 +96,7 @@ export default function RootLayout() {
             <Stack.Screen name="loans" options={{ title: 'Loans & EMIs' }} />
             <Stack.Screen name="export" options={{ title: 'Export, Backup & Restore' }} />
             <Stack.Screen name="notifications" options={{ title: 'Reminders & Alerts' }} />
+            <Stack.Screen name="detected-transactions" options={{ title: 'Detected Transactions' }} />
             <Stack.Screen name="settings" options={{ title: 'Security, Theme & Status' }} />
           </Stack>
         )}

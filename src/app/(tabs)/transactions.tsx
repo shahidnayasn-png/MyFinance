@@ -9,6 +9,7 @@ import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { Transaction, TransactionType } from '@/types/finance';
 import { formatCurrency, formatMonthLabel, getMonthKey, shiftMonthKey } from '@/utils/format';
+import { summarizeTransactions } from '@/utils/transactionMetrics';
 
 export default function TransactionsScreen() {
   const palette = usePalette();
@@ -48,13 +49,8 @@ export default function TransactionsScreen() {
   }, [transactions, search, typeFilter, monthFilter, showAllMonths, catMap, accMap]);
 
   const totals = useMemo(() => {
-    let inc = 0;
-    let exp = 0;
-    for (const t of filtered) {
-      if (t.type === 'income') inc += t.amount;
-      else if (t.type === 'expense') exp += t.amount;
-    }
-    return { inc, exp };
+    const s = summarizeTransactions(filtered);
+    return { inc: s.income, exp: s.expense };
   }, [filtered]);
 
   return (

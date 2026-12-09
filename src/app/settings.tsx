@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -13,26 +14,49 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ManualSmsImportModal } from '@/components/ManualSmsImportModal';
 import { CURRENCY_OPTIONS } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { authenticateWithBiometrics } from '@/services/security';
 import { useFinanceStore } from '@/store/useFinanceStore';
-import { ThemeMode } from '@/types/finance';
+import { SmsImportPeriod, ThemeMode } from '@/types/finance';
+
+const SMS_IMPORT_PERIODS: { value: SmsImportPeriod; label: string }[] = [
+  { value: '7d', label: 'Last 7 days' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
+  { value: 'custom', label: 'Custom date range' },
+  { value: 'new_only', label: 'Start with new messages only' },
+];
 
 export default function SettingsScreen() {
   const palette = usePalette();
+  const router = useRouter();
   const settings = useFinanceStore((s) => s.settings);
   const capabilities = useFinanceStore((s) => s.capabilities);
+  const smsSettings = useFinanceStore((s) => s.smsSettings);
+  const smsPermissionStatus = useFinanceStore((s) => s.smsPermissionStatus);
+  const detectedTransactions = useFinanceStore((s) => s.detectedTransactions);
   const setThemeMode = useFinanceStore((s) => s.setThemeMode);
   const setCurrencySymbol = useFinanceStore((s) => s.setCurrencySymbol);
   const enablePin = useFinanceStore((s) => s.enablePin);
   const disablePin = useFinanceStore((s) => s.disablePin);
   const setBiometricEnabled = useFinanceStore((s) => s.setBiometricEnabled);
+  const enableSmsDetection = useFinanceStore((s) => s.enableSmsDetection);
+  const disableSmsDetection = useFinanceStore((s) => s.disableSmsDetection);
+  const updateSmsImportPeriod = useFinanceStore((s) => s.updateSmsImportPeriod);
+  const scanHistoricalSmsNow = useFinanceStore((s) => s.scanHistoricalSmsNow);
   const loadDemoData = useFinanceStore((s) => s.loadDemoData);
   const resetToBlank = useFinanceStore((s) => s.resetToBlank);
 
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [smsConsentOpen, setSmsConsentOpen] = useState(false);
+  const [selectedPeriod, setSelectedPeriod] = useState<SmsImportPeriod>(smsSettings.importPeriod);
+  const [customStart, setCustomStart] = useState(smsSettings.customStartDate || '2026-11-01');
+  const [customEnd, setCustomEnd] = useState(smsSettings.customEndDate || '2026-12-09');
+  const [manualSmsOpen, setManualSmsOpen] = useState(false);
+  const [scanningSms, setScanningSms] = useState(false);
 
   const handleTogglePin = (nextVal: boolean) => {
     if (nextVal) {
@@ -80,6 +104,62 @@ export default function SettingsScreen() {
     await setBiometricEnabled(nextVal);
   };
 
+  const handleToggleSmsDetection = (nextVal: boolean) => {
+    if (nextVal) {
+      setSelectedPeriod(smsSettings.importPeriod || '30d');
+      setSmsConsentOpen(true);
+    } else {
+      Alert.alert(
+        'Disable Smart Bank SMS Detection',
+        'Stop monitoring incoming bank SMS? You can keep or clear pending detected items.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Disable Only', onPress: () => disableSmsDetection(false) },
+          {
+            text: 'Disable & Clear Pending',
+            style: 'destructive',
+            onPress: () => disableSmsDetection(true),
+          },
+        ]
+      );
+    }
+  };
+
+  const handleConfirmEnableSms = async () => {
+    setSmsConsentOpen(false);
+    setScanningSms(true);
+    const res = await enableSmsDetection({
+      importPeriod: selectedPeriod,
+      customStartDate: selectedPeriod === 'custom' ? customStart : null,
+      customEndDate: selectedPeriod === 'custom' ? customEnd : null,
+    });
+    setScanningSms(false);
+    if (!res.ok) {
+      Alert.alert('Smart Bank SMS Detection', res.error || 'Could not enable automatic SMS detection.');
+    } else if (res.summary) {
+      Alert.alert(
+        'Smart Bank SMS Detection Enabled',
+        selectedPeriod === 'new_only'
+          ? 'Listening for new incoming bank transaction SMS.'
+          : `Scanned ${res.summary.scannedCount} messages and detected ${res.summary.detectedCount} transaction(s) for review.`
+      );
+    }
+  };
+
+  const handleScanNow = async () => {
+    setScanningSms(true);
+    const res = await scanHistoricalSmsNow();
+    setScanningSms(false);
+    if (!res.ok) {
+      Alert.alert('SMS Scan', res.error || 'Unable to scan SMS inbox.');
+    } else if (res.summary) {
+      Alert.alert(
+        'Scan Complete',
+        `Scanned ${res.summary.scannedCount} messages • ${res.summary.detectedCount} new detected.`
+      );
+    }
+  };
+
   const capabilityRows = [
     {
       name: 'SQLite Offline Storage',
@@ -119,6 +199,13 @@ export default function SettingsScreen() {
       name: 'PDF, CSV, Backup & Receipts',
       supported: capabilities.sharingSupported,
       note: 'expo-print, expo-file-system, expo-sharing, expo-image-picker ready',
+    },
+    {
+      name: 'Smart Bank SMS Detection (Auto)',
+      supported: smsPermissionStatus.nativeModuleAvailable,
+      note: smsPermissionStatus.nativeModuleAvailable
+        ? 'Native Android Kotlin SMS module available in this build'
+        : 'Requires custom development build / APK (unavailable in Expo Go). Manual SMS Import works in Expo Go.',
     },
   ];
 
@@ -207,6 +294,165 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Smart Bank SMS Detection */}
+        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>
+            Smart Bank SMS Detection
+          </Text>
+
+          <View style={styles.switchRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '700' }}>
+                Enable SMS Detection
+              </Text>
+              <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+                {smsPermissionStatus.nativeModuleAvailable
+                  ? 'Reads only eligible bank transaction SMS locally'
+                  : 'Automatic SMS requires Dev Build/APK • Manual import works now'}
+              </Text>
+            </View>
+            <Switch value={smsSettings.enabled} onValueChange={handleToggleSmsDetection} />
+          </View>
+
+          <View style={[styles.smsStatusBox, { backgroundColor: palette.surfaceMuted }]}>
+            <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
+              Permission Status:{' '}
+              {!smsPermissionStatus.nativeModuleAvailable
+                ? 'Unavailable in Expo Go (Dev Build / APK required)'
+                : smsPermissionStatus.readSmsGranted
+                ? 'Granted (READ_SMS + RECEIVE_SMS)'
+                : 'Not Granted'}
+            </Text>
+            <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+              Detection Status:{' '}
+              {smsSettings.enabled
+                ? smsPermissionStatus.readSmsGranted
+                  ? 'Active'
+                  : 'Waiting for Permission'
+                : 'Disabled (Default)'}
+            </Text>
+            <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+              Historical Import Period:{' '}
+              {SMS_IMPORT_PERIODS.find((p) => p.value === smsSettings.importPeriod)?.label ||
+                'New messages only'}
+            </Text>
+            <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+              Pending Review Count: {detectedTransactions.length}
+            </Text>
+            <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+              Last Successful Scan:{' '}
+              {smsSettings.lastScanAt
+                ? `${smsSettings.lastScanAt.slice(0, 16).replace('T', ' ')} (${
+                    smsSettings.lastScanStatus || 'OK'
+                  })`
+                : 'Not scanned yet'}
+            </Text>
+          </View>
+
+          <Text style={{ color: palette.textSecondary, fontSize: 12, fontWeight: '700' }}>
+            Historical Import Window
+          </Text>
+          <View style={styles.rowWrap}>
+            {SMS_IMPORT_PERIODS.map((opt) => {
+              const active = smsSettings.importPeriod === opt.value;
+              return (
+                <Pressable
+                  key={opt.value}
+                  onPress={() =>
+                    updateSmsImportPeriod(
+                      opt.value,
+                      opt.value === 'custom' ? customStart : null,
+                      opt.value === 'custom' ? customEnd : null
+                    )
+                  }
+                  style={[
+                    styles.currencyChip,
+                    { backgroundColor: active ? palette.primary : palette.surfaceMuted },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: active ? '#FFFFFF' : palette.text,
+                      fontWeight: '700',
+                      fontSize: 12,
+                    }}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {smsSettings.importPeriod === 'custom' && (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TextInput
+                value={customStart}
+                onChangeText={(v) => {
+                  setCustomStart(v);
+                  updateSmsImportPeriod('custom', v, customEnd);
+                }}
+                placeholder="Start YYYY-MM-DD"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.currencyChip,
+                  { flex: 1, color: palette.text, backgroundColor: palette.surfaceMuted },
+                ]}
+              />
+              <TextInput
+                value={customEnd}
+                onChangeText={(v) => {
+                  setCustomEnd(v);
+                  updateSmsImportPeriod('custom', customStart, v);
+                }}
+                placeholder="End YYYY-MM-DD"
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.currencyChip,
+                  { flex: 1, color: palette.text, backgroundColor: palette.surfaceMuted },
+                ]}
+              />
+            </View>
+          )}
+
+          <View style={styles.rowWrap}>
+            <Pressable
+              onPress={() => router.push('/detected-transactions')}
+              style={[styles.choiceBtn, { backgroundColor: palette.primarySoft }]}
+            >
+              <Text style={{ color: palette.primary, fontWeight: '800', fontSize: 12 }}>
+                Detected ({detectedTransactions.length})
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setManualSmsOpen(true)}
+              style={[styles.choiceBtn, { backgroundColor: palette.primary }]}
+            >
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>
+                Import SMS Manually
+              </Text>
+            </Pressable>
+            {smsSettings.enabled && smsPermissionStatus.readSmsGranted && (
+              <Pressable
+                onPress={handleScanNow}
+                disabled={scanningSms}
+                style={[styles.choiceBtn, { backgroundColor: palette.incomeSoft }]}
+              >
+                <Text style={{ color: palette.income, fontWeight: '800', fontSize: 12 }}>
+                  {scanningSms ? 'Scanning...' : 'Scan Now'}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+
+          <View style={[styles.privacyBox, { backgroundColor: palette.primarySoft }]}>
+            <Ionicons name="shield-checkmark" size={16} color={palette.primary} />
+            <Text style={{ color: palette.text, fontSize: 11, flex: 1, lineHeight: 16 }}>
+              Privacy Guarantee: Bank SMS are parsed 100% locally on your device. MyFinance never uploads SMS content, never uses cloud AI on SMS, never stores raw SMS bodies permanently, ignores OTPs/personal chats, and never sends, modifies, or deletes SMS.
+            </Text>
+          </View>
+        </View>
+
         {/* Expo Go Compatibility Matrix */}
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.sectionTitle, { color: palette.text }]}>
@@ -262,6 +508,112 @@ export default function SettingsScreen() {
 
         <View style={{ height: 24 }} />
       </ScrollView>
+
+      <ManualSmsImportModal
+        visible={manualSmsOpen}
+        onClose={() => setManualSmsOpen(false)}
+        onImported={() => {
+          setManualSmsOpen(false);
+          router.push('/detected-transactions');
+        }}
+      />
+
+      {/* SMS Permission & Historical Import Consent Modal */}
+      <Modal
+        visible={smsConsentOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setSmsConsentOpen(false)}
+      >
+        <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
+          <View style={[styles.consentHeader, { borderBottomColor: palette.border }]}>
+            <Pressable onPress={() => setSmsConsentOpen(false)}>
+              <Text style={{ color: palette.textSecondary, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
+            </Pressable>
+            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
+              Enable Smart Bank SMS
+            </Text>
+            <Pressable onPress={handleConfirmEnableSms}>
+              <Text style={{ color: palette.primary, fontSize: 15, fontWeight: '800' }}>Agree</Text>
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.scroll}>
+            <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '800' }}>
+                Explicit Consent & Privacy
+              </Text>
+              <Text style={{ color: palette.textSecondary, fontSize: 13, lineHeight: 19 }}>
+                MyFinance will request Android SMS read/receive permissions only to identify bank transaction messages locally on your device. OTPs, personal chats, promotional offers, and failed transactions are ignored, and complete SMS bodies are never stored permanently or uploaded.
+              </Text>
+            </View>
+
+            <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+              <Text style={{ color: palette.text, fontSize: 15, fontWeight: '800' }}>
+                Import Historical Bank Transactions?
+              </Text>
+              {SMS_IMPORT_PERIODS.map((opt) => {
+                const active = selectedPeriod === opt.value;
+                return (
+                  <Pressable
+                    key={opt.value}
+                    onPress={() => setSelectedPeriod(opt.value)}
+                    style={[
+                      styles.periodOption,
+                      {
+                        backgroundColor: active ? palette.primarySoft : palette.surfaceMuted,
+                        borderColor: active ? palette.primary : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name={active ? 'radio-button-on' : 'radio-button-off'}
+                      size={18}
+                      color={active ? palette.primary : palette.textMuted}
+                    />
+                    <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+
+              {selectedPeriod === 'custom' && (
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <TextInput
+                    value={customStart}
+                    onChangeText={setCustomStart}
+                    placeholder="Start YYYY-MM-DD"
+                    placeholderTextColor={palette.textMuted}
+                    style={[
+                      styles.currencyChip,
+                      { flex: 1, color: palette.text, backgroundColor: palette.surfaceMuted },
+                    ]}
+                  />
+                  <TextInput
+                    value={customEnd}
+                    onChangeText={setCustomEnd}
+                    placeholder="End YYYY-MM-DD"
+                    placeholderTextColor={palette.textMuted}
+                    style={[
+                      styles.currencyChip,
+                      { flex: 1, color: palette.text, backgroundColor: palette.surfaceMuted },
+                    ]}
+                  />
+                </View>
+              )}
+            </View>
+
+            <Pressable
+              onPress={handleConfirmEnableSms}
+              style={[styles.choiceBtn, { backgroundColor: palette.primary, paddingVertical: 15 }]}
+            >
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
+                Grant Permission & Enable
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
 
       <Modal visible={pinModalOpen} animationType="fade" transparent onRequestClose={() => setPinModalOpen(false)}>
         <View style={styles.modalOverlay}>
@@ -328,4 +680,22 @@ const styles = StyleSheet.create({
     letterSpacing: 12,
   },
   dialogBtn: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 12 },
+  smsStatusBox: { borderRadius: 12, padding: 12, gap: 4 },
+  privacyBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderRadius: 12 },
+  consentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+  },
+  periodOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 12,
+    borderWidth: 1.5,
+  },
 });

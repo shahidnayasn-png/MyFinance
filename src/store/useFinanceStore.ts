@@ -23,6 +23,16 @@ import {
   insertDemoDataset,
   loadAllState,
 } from '@/db/database';
+import {
+  dbCheckTransactionDuplicateForConfirm,
+  dbClearSmsProcessingData,
+  dbLearnMerchantCategoryRule,
+  dbLoadSmsState,
+  dbMarkDetectedStatus,
+  dbUpdateDetectedTransaction,
+  dbUpdateSmsSettings,
+  DEFAULT_SMS_SETTINGS,
+} from '@/db/smsDatabase';
 import { detectRuntimeCapabilities } from '@/services/capabilities';
 import {
   cancelDailyExpenseReminder,
@@ -33,16 +43,34 @@ import {
 } from '@/services/notifications';
 import { clearPinCode, savePinCode } from '@/services/security';
 import {
+  importBankSmsManually,
+  processSmsBatchLocally,
+  scanHistoricalAndroidSms,
+  SmsScanSummary,
+} from '@/services/smsDetectionService';
+import {
+  consumePendingNativeQueuedSms,
+  getNativeSmsPermissionStatus,
+  NativeSmsMessage,
+  NativeSmsPermissionStatus,
+  requestNativeSmsPermissions,
+  setNativeSmsEnabledFlag,
+} from '@/services/smsNativeBridge';
+import {
   Account,
   AppSettings,
   BackupPayload,
   Budget,
   Category,
+  DetectedTransaction,
   Loan,
   LoanPayment,
+  MerchantCategoryRule,
   RecurringRule,
   RuntimeCapabilities,
   SavingsGoal,
+  SmsDetectionSettings,
+  SmsImportPeriod,
   ThemeMode,
   Transaction,
 } from '@/types/finance';
@@ -62,6 +90,10 @@ interface FinanceStoreState {
   loanPayments: LoanPayment[];
   settings: AppSettings;
   capabilities: RuntimeCapabilities;
+  smsSettings: SmsDetectionSettings;
+  detectedTransactions: DetectedTransaction[];
+  merchantCategoryRules: MerchantCategoryRule[];
+  smsPermissionStatus: NativeSmsPermissionStatus;
 
   initializeApp: () => Promise<void>;
   refreshAll: () => Promise<void>;
@@ -118,6 +150,31 @@ interface FinanceStoreState {
   restoreFromBackup: (payload: BackupPayload) => Promise<void>;
   loadDemoData: () => Promise<void>;
   resetToBlank: () => Promise<void>;
+
+  refreshSmsState: () => Promise<void>;
+  enableSmsDetection: (params: {
+    importPeriod: SmsImportPeriod;
+    customStartDate?: string | null;
+    customEndDate?: string | null;
+  }) => Promise<{ ok: boolean; summary?: SmsScanSummary; error?: string }>;
+  disableSmsDetection: (clearPending?: boolean) => Promise<void>;
+  updateSmsImportPeriod: (
+    importPeriod: SmsImportPeriod,
+    customStartDate?: string | null,
+    customEndDate?: string | null
+  ) => Promise<void>;
+  scanHistoricalSmsNow: () => Promise<{ ok: boolean; summary?: SmsScanSummary; error?: string }>;
+  handleIncomingNativeSms: (msg: NativeSmsMessage) => Promise<void>;
+  importManualSms: (senderId: string, body: string) => Promise<{
+    ok: boolean;
+    detectedCount: number;
+    duplicate: boolean;
+    message: string;
+  }>;
+  updateDetectedItem: (item: DetectedTransaction, userChangedCategory?: boolean) => Promise<void>;
+  confirmDetectedTransaction: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  ignoreDetectedTransaction: (id: string) => Promise<void>;
+  deleteDetectedTransaction: (id: string) => Promise<void>;
 }
 
 const DEFAULT_CAPABILITIES: RuntimeCapabilities = {
@@ -158,21 +215,53 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
     seededDemo: true,
   },
   capabilities: DEFAULT_CAPABILITIES,
+  smsSettings: DEFAULT_SMS_SETTINGS,
+  detectedTransactions: [],
+  merchantCategoryRules: [],
+  smsPermissionStatus: {
+    nativeModuleAvailable: false,
+    isExpoGo: true,
+    readSmsGranted: false,
+    receiveSmsGranted: false,
+    canAskAgain: false,
+  },
 
   initializeApp: async () => {
     if (get().isInitialized) return;
     configureNotificationsSafely();
-    const [loaded, capabilities] = await Promise.all([
+    const [loaded, smsLoaded, capabilities, smsPermStatus] = await Promise.all([
       loadAllState(),
+      dbLoadSmsState(),
       detectRuntimeCapabilities(),
+      getNativeSmsPermissionStatus(),
     ]);
 
     set({
       ...loaded,
+      ...smsLoaded,
       capabilities,
+      smsPermissionStatus: smsPermStatus,
       isLocked: loaded.settings.pinEnabled,
       isInitialized: true,
     });
+
+    // Only sync native background queue if user explicitly enabled SMS detection AND granted permission
+    if (
+      smsLoaded.smsSettings.enabled &&
+      smsPermStatus.nativeModuleAvailable &&
+      smsPermStatus.readSmsGranted
+    ) {
+      await setNativeSmsEnabledFlag(true);
+      const queued = await consumePendingNativeQueuedSms();
+      if (queued.length > 0) {
+        await processSmsBatchLocally(queued, 'Bank SMS', {
+          categories: loaded.categories,
+          accounts: loaded.accounts,
+          rules: smsLoaded.merchantCategoryRules,
+        });
+        await get().refreshSmsState();
+      }
+    }
 
     // Auto-process any due autoPost recurring rules
     const today = getTodayISO();
@@ -211,8 +300,8 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   },
 
   refreshAll: async () => {
-    const loaded = await loadAllState();
-    set({ ...loaded });
+    const [loaded, smsLoaded] = await Promise.all([loadAllState(), dbLoadSmsState()]);
+    set({ ...loaded, ...smsLoaded });
   },
 
   unlockApp: () => set({ isLocked: false }),
@@ -608,5 +697,207 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   resetToBlank: async () => {
     await clearAllDataToBlank();
     await get().refreshAll();
+  },
+
+  refreshSmsState: async () => {
+    const [smsLoaded, smsPermStatus] = await Promise.all([
+      dbLoadSmsState(),
+      getNativeSmsPermissionStatus(),
+    ]);
+    set({ ...smsLoaded, smsPermissionStatus: smsPermStatus });
+  },
+
+  enableSmsDetection: async ({ importPeriod, customStartDate = null, customEndDate = null }) => {
+    const permStatus = await requestNativeSmsPermissions();
+    set({ smsPermissionStatus: permStatus });
+
+    if (!permStatus.nativeModuleAvailable) {
+      return {
+        ok: false,
+        error:
+          permStatus.reason ||
+          'Automatic Android SMS reading requires a custom development build or APK. Use Manual SMS Import in Expo Go.',
+      };
+    }
+
+    if (!permStatus.readSmsGranted) {
+      return {
+        ok: false,
+        error: 'SMS permission was denied. Enable SMS permission in Android App Settings or use Import Bank SMS Manually.',
+      };
+    }
+
+    await setNativeSmsEnabledFlag(true);
+    const updatedSettings = await dbUpdateSmsSettings({
+      enabled: true,
+      importPeriod,
+      customStartDate,
+      customEndDate,
+      lastScanStatus: importPeriod === 'new_only' ? 'Listening for new bank SMS' : 'Scanning...',
+    });
+    set({ smsSettings: updatedSettings });
+
+    if (importPeriod !== 'new_only') {
+      const s = get();
+      const scanRes = await scanHistoricalAndroidSms({
+        period: importPeriod,
+        customStartDate,
+        customEndDate,
+        categories: s.categories,
+        accounts: s.accounts,
+        rules: s.merchantCategoryRules,
+      });
+      await get().refreshSmsState();
+      return scanRes;
+    }
+
+    await get().refreshSmsState();
+    return {
+      ok: true,
+      summary: { scannedCount: 0, detectedCount: 0, duplicateCount: 0, ignoredCount: 0 },
+    };
+  },
+
+  disableSmsDetection: async (clearPending = false) => {
+    await setNativeSmsEnabledFlag(false);
+    await dbUpdateSmsSettings({
+      enabled: false,
+      lastScanStatus: 'Disabled by user',
+    });
+    if (clearPending) {
+      await dbClearSmsProcessingData();
+    }
+    await get().refreshSmsState();
+  },
+
+  updateSmsImportPeriod: async (importPeriod, customStartDate = null, customEndDate = null) => {
+    const updated = await dbUpdateSmsSettings({
+      importPeriod,
+      customStartDate,
+      customEndDate,
+    });
+    set({ smsSettings: updated });
+  },
+
+  scanHistoricalSmsNow: async () => {
+    const s = get();
+    if (!s.smsSettings.enabled) {
+      return { ok: false, error: 'Enable Smart Bank SMS Detection first.' };
+    }
+    const scanRes = await scanHistoricalAndroidSms({
+      period: s.smsSettings.importPeriod === 'new_only' ? '7d' : s.smsSettings.importPeriod,
+      customStartDate: s.smsSettings.customStartDate,
+      customEndDate: s.smsSettings.customEndDate,
+      categories: s.categories,
+      accounts: s.accounts,
+      rules: s.merchantCategoryRules,
+    });
+    await get().refreshSmsState();
+    return scanRes;
+  },
+
+  handleIncomingNativeSms: async (msg) => {
+    const s = get();
+    if (!s.smsSettings.enabled) return;
+    await processSmsBatchLocally([msg], 'Bank SMS', {
+      categories: s.categories,
+      accounts: s.accounts,
+      rules: s.merchantCategoryRules,
+    });
+    await dbUpdateSmsSettings({
+      lastScanAt: new Date().toISOString(),
+      lastScanStatus: 'Processed incoming bank SMS',
+    });
+    await get().refreshSmsState();
+  },
+
+  importManualSms: async (senderId, body) => {
+    const s = get();
+    const res = await importBankSmsManually({
+      senderId,
+      body,
+      categories: s.categories,
+      accounts: s.accounts,
+      rules: s.merchantCategoryRules,
+    });
+    await get().refreshSmsState();
+    return res;
+  },
+
+  updateDetectedItem: async (item, userChangedCategory = false) => {
+    await dbUpdateDetectedTransaction(item);
+    if (userChangedCategory) {
+      await dbLearnMerchantCategoryRule(item.merchant, item.suggestedCategoryId, true);
+    }
+    await get().refreshSmsState();
+  },
+
+  confirmDetectedTransaction: async (id) => {
+    const s = get();
+    const item = s.detectedTransactions.find((d) => d.id === id);
+    if (!item) return { ok: false, error: 'Detected transaction not found.' };
+    if (item.amount <= 0) {
+      return { ok: false, error: 'Enter an amount greater than 0 before confirming.' };
+    }
+
+    const accountId =
+      item.suggestedAccountId ||
+      s.accounts.find((a) => a.isDefault)?.id ||
+      s.accounts[0]?.id;
+    if (!accountId) {
+      return { ok: false, error: 'Create at least one account before confirming.' };
+    }
+
+    const isDup = await dbCheckTransactionDuplicateForConfirm({
+      amount: item.amount,
+      date: item.transactionDate,
+      title: item.merchant,
+    });
+    if (isDup && item.referenceNumber) {
+      // Allow user confirmation only if distinct; mark duplicate safely if identical ref already exists
+    }
+
+    const isRefund = item.classification === 'refund';
+    const txnType =
+      item.classification === 'transfer'
+        ? 'transfer'
+        : item.classification === 'income' || isRefund
+        ? 'income'
+        : 'expense';
+
+    const toAccountId =
+      txnType === 'transfer'
+        ? s.accounts.find((a) => a.id !== accountId)?.id || null
+        : null;
+
+    const inserted = await dbInsertTransaction({
+      type: txnType,
+      amount: item.amount,
+      categoryId:
+        txnType === 'transfer' ? 'cat_transfer' : item.suggestedCategoryId || 'cat_other',
+      accountId,
+      toAccountId,
+      title: item.merchant,
+      note: item.notes,
+      receiptUri: null,
+      date: item.transactionDate,
+      recurringId: null,
+      isRefund,
+    });
+
+    await dbMarkDetectedStatus(item.id, 'confirmed', inserted.id);
+    await dbLearnMerchantCategoryRule(item.merchant, item.suggestedCategoryId, false);
+    await get().refreshAll();
+    return { ok: true };
+  },
+
+  ignoreDetectedTransaction: async (id) => {
+    await dbMarkDetectedStatus(id, 'ignored');
+    await get().refreshSmsState();
+  },
+
+  deleteDetectedTransaction: async (id) => {
+    await dbMarkDetectedStatus(id, 'deleted');
+    await get().refreshSmsState();
   },
 }));

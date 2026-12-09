@@ -32,7 +32,8 @@ export default function CalendarScreen() {
     for (const t of transactions) {
       if (!t.date.startsWith(monthKey)) continue;
       const cur = map.get(t.date) || { income: 0, expense: 0 };
-      if (t.type === 'income') cur.income += t.amount;
+      if (t.isRefund) cur.expense = Math.max(0, cur.expense - t.amount);
+      else if (t.type === 'income') cur.income += t.amount;
       else if (t.type === 'expense') cur.expense += t.amount;
       map.set(t.date, cur);
     }
