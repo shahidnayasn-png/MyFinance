@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 
@@ -64,11 +65,15 @@ export function ManualSmsImportModal({
       <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
         <View style={[styles.header, { borderBottomColor: palette.border }]}>
           <Pressable onPress={onClose} style={styles.headerBtn}>
-            <Text style={{ color: palette.textSecondary, fontSize: 15, fontWeight: '600' }}>Close</Text>
+            <Text style={{ color: palette.textSecondary, fontSize: 14, fontFamily: CYBER_FONTS.bodySemi }}>
+              Close
+            </Text>
           </Pressable>
-          <Text style={[styles.headerTitle, { color: palette.text }]}>Import Bank SMS</Text>
+          <Text style={[styles.headerTitle, { color: palette.text }]}>IMPORT BANK SMS</Text>
           <Pressable onPress={handleImport} style={styles.headerBtn}>
-            <Text style={{ color: palette.primary, fontSize: 15, fontWeight: '800' }}>Parse</Text>
+            <Text style={{ color: palette.primary, fontSize: 14, fontFamily: CYBER_FONTS.headingBold, textAlign: 'right' }}>
+              PARSE
+            </Text>
           </Pressable>
         </View>
 
@@ -148,9 +153,9 @@ export function ManualSmsImportModal({
             )}
 
             <Pressable onPress={handleImport} style={[styles.submitBtn, { backgroundColor: palette.primary }]}>
-              <Ionicons name="sparkles-outline" size={18} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
-                Detect Transaction Locally
+              <Ionicons name="sparkles-outline" size={18} color={palette.primaryText} />
+              <Text style={{ color: palette.primaryText, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>
+                DETECT TRANSACTION LOCALLY
               </Text>
             </Pressable>
           </ScrollView>
@@ -171,22 +176,22 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerBtn: { minWidth: 56 },
-  headerTitle: { fontSize: 17, fontWeight: '800' },
+  headerTitle: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.6 },
   scroll: { padding: 16, gap: 14 },
-  infoBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 14 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 14 },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
-  textArea: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, minHeight: 110 },
+  infoBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: CYBER_RADII.card, borderWidth: 1, borderColor: 'rgba(57,255,20,0.35)' },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14 },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.6 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: CYBER_FONTS.body },
+  textArea: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: CYBER_FONTS.body, minHeight: 110 },
   sampleRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  sampleChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
-  feedbackBox: { padding: 13, borderRadius: 14 },
+  sampleChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: CYBER_RADII.control, borderWidth: 1, borderColor: 'rgba(57,255,20,0.3)' },
+  feedbackBox: { padding: 13, borderRadius: CYBER_RADII.card },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.control,
   },
 });

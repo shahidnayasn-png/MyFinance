@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { Loan } from '@/types/finance';
@@ -155,7 +156,9 @@ export default function LoansScreen() {
                     onPress={() => handlePayEmi(loan)}
                     style={[styles.actionBtn, { backgroundColor: palette.primary }]}
                   >
-                    <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Pay EMI</Text>
+                    <Text style={{ color: palette.primaryText, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
+                      PAY EMI
+                    </Text>
                   </Pressable>
                 )}
                 <Pressable
@@ -187,8 +190,10 @@ export default function LoansScreen() {
           }}
           style={[styles.addBtn, { backgroundColor: palette.primary }]}
         >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>Add Loan / EMI</Text>
+          <Ionicons name="add" size={20} color={palette.primaryText} />
+          <Text style={{ color: palette.primaryText, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>
+            ADD LOAN / EMI
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -283,7 +288,7 @@ export default function LoansScreen() {
                       { backgroundColor: accountId === a.id ? palette.primary : palette.surfaceMuted },
                     ]}
                   >
-                    <Text style={{ color: accountId === a.id ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                    <Text style={{ color: accountId === a.id ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                       {a.name}
                     </Text>
                   </Pressable>
@@ -291,10 +296,15 @@ export default function LoansScreen() {
               </View>
 
               <View style={styles.switchRow}>
-                <Text style={{ color: palette.text, fontWeight: '600', flex: 1 }}>
+                <Text style={{ color: palette.text, fontFamily: CYBER_FONTS.bodySemi, flex: 1 }}>
                   Schedule EMI due reminder
                 </Text>
-                <Switch value={reminderEnabled} onValueChange={setReminderEnabled} />
+                <Switch
+                  value={reminderEnabled}
+                  onValueChange={setReminderEnabled}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
+                />
               </View>
             </View>
           </ScrollView>
@@ -344,21 +354,21 @@ export default function LoansScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 14 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: CYBER_RADII.control },
   statsGrid: { flexDirection: 'row' },
   statCol: { flex: 1, gap: 2 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4 },
+  track: { height: 8, borderRadius: CYBER_RADII.sharp, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: CYBER_RADII.sharp },
   btnRow: { flexDirection: 'row', gap: 8 },
-  actionBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 15, borderRadius: 16 },
+  actionBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: CYBER_RADII.control },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: CYBER_RADII.control },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1 },
-  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15 },
-  emiPreview: { padding: 12, borderRadius: 12, alignItems: 'center', gap: 2 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, fontFamily: CYBER_FONTS.body },
+  emiPreview: { padding: 12, borderRadius: CYBER_RADII.control, borderWidth: 1, borderColor: 'rgba(57,255,20,0.35)', alignItems: 'center', gap: 2 },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: CYBER_RADII.control },
   switchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   schedHeader: { flexDirection: 'row', paddingBottom: 6 },
   schedRow: { flexDirection: 'row', paddingVertical: 8, borderTopWidth: 1 },

@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TransactionModal } from '@/components/TransactionModal';
 import { TransactionRow } from '@/components/TransactionRow';
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { Transaction } from '@/types/finance';
@@ -64,16 +65,21 @@ export default function CalendarScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
-          <Text style={[styles.screenTitle, { color: palette.text }]}>Expense Calendar</Text>
+          <Text style={[styles.screenTitle, { color: palette.text }]}>EXPENSE CALENDAR</Text>
           <Pressable
             onPress={() => {
               const today = getTodayISO();
               setMonthKey(getMonthKey(today));
               setSelectedDate(today);
             }}
-            style={[styles.todayBtn, { backgroundColor: palette.primarySoft }]}
+            style={[
+              styles.todayBtn,
+              { backgroundColor: palette.primarySoft, borderColor: palette.primary, borderWidth: 1 },
+            ]}
           >
-            <Text style={{ color: palette.primary, fontSize: 12, fontWeight: '800' }}>Today</Text>
+            <Text style={{ color: palette.primary, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
+              TODAY
+            </Text>
           </Pressable>
         </View>
 
@@ -136,15 +142,17 @@ export default function CalendarScreen() {
                         : isToday
                         ? palette.primarySoft
                         : 'transparent',
-                      borderRadius: 12,
+                      borderColor: isSelected || isToday ? palette.primary : 'transparent',
+                      borderWidth: isToday && !isSelected ? 1 : 0,
+                      borderRadius: CYBER_RADII.control,
                     },
                   ]}
                 >
                   <Text
                     style={{
-                      color: isSelected ? '#FFFFFF' : palette.text,
-                      fontWeight: isSelected || isToday ? '800' : '600',
-                      fontSize: 13,
+                      color: isSelected ? palette.primaryText : palette.text,
+                      fontFamily: isSelected || isToday ? CYBER_FONTS.headingBold : CYBER_FONTS.bodyMedium,
+                      fontSize: 12.5,
                     }}
                   >
                     {dayNum}
@@ -154,7 +162,7 @@ export default function CalendarScreen() {
                       <View
                         style={[
                           styles.dot,
-                          { backgroundColor: isSelected ? '#FCA5A5' : palette.expense },
+                          { backgroundColor: palette.expense },
                         ]}
                       />
                     ) : null}
@@ -162,7 +170,7 @@ export default function CalendarScreen() {
                       <View
                         style={[
                           styles.dot,
-                          { backgroundColor: isSelected ? '#6EE7B7' : palette.income },
+                          { backgroundColor: isSelected ? palette.primaryText : palette.income },
                         ]}
                       />
                     ) : null}
@@ -170,9 +178,9 @@ export default function CalendarScreen() {
                   {info?.expense ? (
                     <Text
                       style={{
-                        color: isSelected ? '#FFFFFF' : palette.expense,
-                        fontSize: 9,
-                        fontWeight: '700',
+                        color: isSelected ? palette.primaryText : palette.expense,
+                        fontSize: 8.5,
+                        fontFamily: CYBER_FONTS.bodyBold,
                       }}
                       numberOfLines={1}
                     >
@@ -203,8 +211,10 @@ export default function CalendarScreen() {
             }}
             style={[styles.addDayBtn, { backgroundColor: palette.primary }]}
           >
-            <Ionicons name="add" size={16} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Add Entry</Text>
+            <Ionicons name="add" size={16} color={palette.primaryText} />
+            <Text style={{ color: palette.primaryText, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
+              ADD ENTRY
+            </Text>
           </Pressable>
         </View>
 
@@ -253,21 +263,21 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 14 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  screenTitle: { fontSize: 24, fontWeight: '900' },
-  todayBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  screenTitle: { fontSize: 20, fontFamily: CYBER_FONTS.headingExtra, letterSpacing: 1 },
+  todayBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: CYBER_RADII.control },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthArrow: {
     width: 36,
     height: 36,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthLabel: { fontSize: 16, fontWeight: '800' },
-  calCard: { borderRadius: 20, borderWidth: 1, padding: 10 },
+  monthLabel: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold },
+  calCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 10 },
   weekRow: { flexDirection: 'row', marginBottom: 6 },
-  weekLabel: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700' },
+  weekLabel: { flex: 1, textAlign: 'center', fontSize: 11, fontFamily: CYBER_FONTS.heading },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: {
     width: '14.285%',
@@ -278,13 +288,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   dotRow: { flexDirection: 'row', gap: 3, height: 6, alignItems: 'center' },
-  dot: { width: 5, height: 5, borderRadius: 2.5 },
+  dot: { width: 5, height: 5, borderRadius: 0 },
   dayHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: 14,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
   },
   addDayBtn: {
@@ -293,10 +303,10 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   emptyDay: {
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 20,
     alignItems: 'center',

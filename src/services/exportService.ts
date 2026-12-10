@@ -92,7 +92,7 @@ export async function exportFinancialReportToPDF(params: {
           <td>${(catMap.get(t.categoryId) || 'Other').replace(/</g, '&lt;')}</td>
           <td>${(accMap.get(t.accountId) || 'Account').replace(/</g, '&lt;')}</td>
           <td style="text-align:right;font-weight:600;color:${
-            t.type === 'income' ? '#059669' : t.type === 'expense' ? '#DC2626' : '#7C3AED'
+            t.type === 'income' ? '#39FF14' : t.type === 'expense' ? '#FF3131' : '#FFFFFF'
           }">
             ${t.type === 'income' ? '+' : t.type === 'expense' ? '-' : ''}${formatCurrency(
               t.amount,
@@ -109,16 +109,16 @@ export async function exportFinancialReportToPDF(params: {
         <head>
           <meta charset="utf-8" />
           <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #0F172A; padding: 28px; }
-            h1 { margin: 0 0 4px 0; color: #1E3A8A; font-size: 24px; }
-            .sub { color: #64748B; font-size: 13px; margin-bottom: 20px; }
+            body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #080808; color: #FFFFFF; padding: 28px; }
+            h1 { margin: 0 0 4px 0; color: #39FF14; font-size: 24px; letter-spacing: 1px; text-transform: uppercase; }
+            .sub { color: rgba(255, 255, 255, 0.72); font-size: 13px; margin-bottom: 20px; }
             .cards { display: flex; gap: 12px; margin-bottom: 24px; }
-            .card { flex: 1; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; }
-            .card-label { font-size: 11px; color: #64748B; text-transform: uppercase; letter-spacing: 0.5px; }
-            .card-value { font-size: 18px; font-weight: 700; margin-top: 4px; }
-            table { width: 100%; border-collapse: collapse; font-size: 12px; }
-            th { text-align: left; background: #F1F5F9; padding: 8px; border-bottom: 2px solid #CBD5E1; color: #334155; }
-            td { padding: 8px; border-bottom: 1px solid #E2E8F0; }
+            .card { flex: 1; background: #080808; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 4px; padding: 12px 14px; }
+            .card-label { font-size: 11px; color: rgba(255, 255, 255, 0.65); text-transform: uppercase; letter-spacing: 0.8px; }
+            .card-value { font-size: 18px; font-weight: 700; margin-top: 4px; color: #FFFFFF; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; border: 1px solid rgba(255, 255, 255, 0.22); }
+            th { text-align: left; background: #080808; padding: 8px; border-bottom: 2px solid #39FF14; color: #FFFFFF; text-transform: uppercase; letter-spacing: 0.6px; }
+            td { padding: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: #FFFFFF; }
           </style>
         </head>
         <body>
@@ -131,11 +131,11 @@ export async function exportFinancialReportToPDF(params: {
             </div>
             <div class="card">
               <div class="card-label">Total Income</div>
-              <div class="card-value" style="color:#059669">${formatCurrency(totalIncome, params.currencySymbol)}</div>
+              <div class="card-value" style="color:#39FF14">${formatCurrency(totalIncome, params.currencySymbol)}</div>
             </div>
             <div class="card">
               <div class="card-label">Total Expense</div>
-              <div class="card-value" style="color:#DC2626">${formatCurrency(totalExpense, params.currencySymbol)}</div>
+              <div class="card-value" style="color:#FF3131">${formatCurrency(totalExpense, params.currencySymbol)}</div>
             </div>
           </div>
           <table>

@@ -16,6 +16,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { captureReceiptWithCamera, pickReceiptFromGallery } from '@/services/receipts';
 import {
@@ -255,10 +260,12 @@ export function TransactionModal({
             <Text style={{ color: palette.textSecondary, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
           </Pressable>
           <Text style={[styles.headerTitle, { color: palette.text }]}>
-            {editingTransaction ? 'Edit Transaction' : 'New Transaction'}
+            {editingTransaction ? 'EDIT ENTRY' : 'NEW ENTRY'}
           </Text>
           <Pressable onPress={handleSave} style={styles.headerBtn}>
-            <Text style={{ color: palette.primary, fontSize: 15, fontWeight: '800' }}>Save</Text>
+            <Text style={{ color: palette.primary, fontSize: 14, fontFamily: CYBER_FONTS.headingBold, textAlign: 'right' }}>
+              SAVE
+            </Text>
           </Pressable>
         </View>
 
@@ -302,7 +309,9 @@ export function TransactionModal({
                     onPress={() => handleApplySmartParse()}
                     style={[styles.parseBtn, { backgroundColor: palette.primary }]}
                   >
-                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Parse</Text>
+                    <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 12 }}>
+                      PARSE
+                    </Text>
                   </Pressable>
                 </View>
 
@@ -352,10 +361,18 @@ export function TransactionModal({
                     <Text
                       style={[
                         styles.segmentText,
-                        { color: active ? '#FFFFFF' : palette.textSecondary },
+                        {
+                          color: active
+                            ? item === 'income'
+                              ? palette.primaryText
+                              : item === 'transfer'
+                              ? palette.background
+                              : '#FFFFFF'
+                            : palette.textSecondary,
+                        },
                       ]}
                     >
-                      {item.charAt(0).toUpperCase() + item.slice(1)}
+                      {item.toUpperCase()}
                     </Text>
                   </Pressable>
                 );
@@ -412,7 +429,7 @@ export function TransactionModal({
                     },
                   ]}
                 >
-                  <Text style={{ color: date === getTodayISO() ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: date === getTodayISO() ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                     Today
                   </Text>
                 </Pressable>
@@ -425,7 +442,7 @@ export function TransactionModal({
                     },
                   ]}
                 >
-                  <Text style={{ color: date === yesterdayISO ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: date === yesterdayISO ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                     Yesterday
                   </Text>
                 </Pressable>
@@ -451,6 +468,7 @@ export function TransactionModal({
               <View style={styles.wrapRow}>
                 {accounts.map((acc) => {
                   const active = accountId === acc.id;
+                  const accColor = normalizeCyberColor(acc.color, acc.balance >= 0 ? 'income' : 'expense');
                   return (
                     <Pressable
                       key={acc.id}
@@ -466,13 +484,13 @@ export function TransactionModal({
                       <Ionicons
                         name={acc.icon as any}
                         size={14}
-                        color={active ? '#FFFFFF' : acc.color}
+                        color={active ? palette.primaryText : accColor}
                       />
                       <Text
                         style={{
-                          color: active ? '#FFFFFF' : palette.text,
+                          color: active ? palette.primaryText : palette.text,
                           fontSize: 13,
-                          fontWeight: '700',
+                          fontFamily: CYBER_FONTS.bodyBold,
                         }}
                       >
                         {acc.name}
@@ -492,6 +510,7 @@ export function TransactionModal({
                       .filter((a) => a.id !== accountId)
                       .map((acc) => {
                         const active = toAccountId === acc.id;
+                        const accColor = normalizeCyberColor(acc.color, acc.balance >= 0 ? 'income' : 'expense');
                         return (
                           <Pressable
                             key={acc.id}
@@ -507,13 +526,13 @@ export function TransactionModal({
                             <Ionicons
                               name={acc.icon as any}
                               size={14}
-                              color={active ? '#FFFFFF' : acc.color}
+                              color={active ? palette.background : accColor}
                             />
                             <Text
                               style={{
-                                color: active ? '#FFFFFF' : palette.text,
+                                color: active ? palette.background : palette.text,
                                 fontSize: 13,
-                                fontWeight: '700',
+                                fontFamily: CYBER_FONTS.bodyBold,
                               }}
                             >
                               {acc.name}
@@ -533,6 +552,10 @@ export function TransactionModal({
                 <View style={styles.catGrid}>
                   {filteredCategories.map((cat) => {
                     const active = categoryId === cat.id;
+                    const catColor = normalizeCyberColor(
+                      cat.color,
+                      type === 'income' ? 'income' : 'expense'
+                    );
                     return (
                       <Pressable
                         key={cat.id}
@@ -540,18 +563,18 @@ export function TransactionModal({
                         style={[
                           styles.catChip,
                           {
-                            backgroundColor: active ? `${cat.color}22` : palette.surfaceMuted,
-                            borderColor: active ? cat.color : 'transparent',
-                            borderWidth: 1.5,
+                            backgroundColor: active ? `${catColor}24` : palette.surfaceMuted,
+                            borderColor: active ? catColor : palette.border,
+                            borderWidth: active ? 1.5 : 1,
                           },
                         ]}
                       >
-                        <Ionicons name={cat.icon as any} size={16} color={cat.color} />
+                        <Ionicons name={cat.icon as any} size={16} color={catColor} />
                         <Text
                           style={{
                             color: palette.text,
                             fontSize: 12,
-                            fontWeight: active ? '800' : '600',
+                            fontFamily: active ? CYBER_FONTS.bodyBold : CYBER_FONTS.bodyMedium,
                           }}
                           numberOfLines={1}
                         >
@@ -628,10 +651,10 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerBtn: { minWidth: 64, paddingVertical: 4 },
-  headerTitle: { fontSize: 17, fontWeight: '800' },
+  headerTitle: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.6 },
   scrollContent: { padding: 16, gap: 14 },
   smartBox: {
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 12,
     gap: 10,
@@ -641,73 +664,75 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  smartLabel: { fontSize: 13, fontWeight: '700' },
+  smartLabel: { fontSize: 13, fontFamily: CYBER_FONTS.bodyBold },
   micBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: CYBER_RADII.control,
   },
   smartInputRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   smartInput: {
     flex: 1,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 13,
+    fontFamily: CYBER_FONTS.body,
   },
   parseBtn: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   feedbackBox: {
     padding: 10,
-    borderRadius: 10,
+    borderRadius: CYBER_RADII.control,
   },
   segmentWrap: {
     flexDirection: 'row',
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.control,
     padding: 4,
     gap: 4,
   },
   segmentBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: CYBER_RADII.sharp,
     alignItems: 'center',
   },
-  segmentText: { fontSize: 14, fontWeight: '700' },
+  segmentText: { fontSize: 12, fontFamily: CYBER_FONTS.heading, letterSpacing: 0.5 },
   amountCard: {
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 16,
     gap: 6,
   },
   amountInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  currencyPrefix: { fontSize: 30, fontWeight: '800' },
+  currencyPrefix: { fontSize: 28, fontFamily: CYBER_FONTS.headingBold },
   amountInput: {
     flex: 1,
-    fontSize: 34,
-    fontWeight: '800',
+    fontSize: 32,
+    fontFamily: CYBER_FONTS.headingBold,
     paddingVertical: 4,
   },
   card: {
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 14,
   },
-  fieldLabel: { fontSize: 12, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase' },
+  fieldLabel: { fontSize: 11, fontFamily: CYBER_FONTS.heading, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
   input: {
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    fontSize: 15,
+    fontSize: 14,
+    fontFamily: CYBER_FONTS.body,
   },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 12 },
+  chip: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: CYBER_RADII.control },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
     flexDirection: 'row',
@@ -715,7 +740,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
   },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -725,7 +750,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   receiptBtns: { flexDirection: 'row', gap: 10 },
   receiptBtn: {
@@ -735,17 +760,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   receiptPreviewWrap: { marginTop: 12, position: 'relative' },
-  receiptImage: { width: '100%', height: 180, borderRadius: 12 },
+  receiptImage: { width: '100%', height: 180, borderRadius: CYBER_RADII.control },
   removeReceiptBtn: {
     position: 'absolute',
     top: 8,
     right: 8,
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -755,6 +780,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.control,
+    borderWidth: 1,
+    borderColor: 'rgba(255,49,49,0.45)',
   },
 });

@@ -13,6 +13,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { RecurringFrequency } from '@/types/finance';
@@ -73,14 +78,24 @@ export default function RecurringScreen() {
           {recurringRules.map((r) => {
             const cat = catMap.get(r.categoryId);
             const acc = accMap.get(r.accountId);
+            const catColor = normalizeCyberColor(cat?.color, r.type === 'income' ? 'income' : 'expense');
             return (
               <View
                 key={r.id}
                 style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}
               >
                 <View style={styles.rowTop}>
-                  <View style={[styles.iconBox, { backgroundColor: `${cat?.color || palette.primary}20` }]}>
-                    <Ionicons name={(cat?.icon || 'repeat') as any} size={20} color={cat?.color || palette.primary} />
+                  <View
+                    style={[
+                      styles.iconBox,
+                      {
+                        backgroundColor: catColor === palette.income ? palette.incomeSoft : palette.expenseSoft,
+                        borderColor: palette.border,
+                        borderWidth: 1,
+                      },
+                    ]}
+                  >
+                    <Ionicons name={(cat?.icon || 'repeat') as any} size={19} color={catColor} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: palette.text, fontSize: 15, fontWeight: '800' }}>{r.title}</Text>
@@ -139,8 +154,10 @@ export default function RecurringScreen() {
           }}
           style={[styles.addBtn, { backgroundColor: palette.primary }]}
         >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>Add Recurring Rule</Text>
+          <Ionicons name="add" size={20} color={palette.primaryText} />
+          <Text style={{ color: palette.primaryText, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>
+            ADD RECURRING RULE
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -167,10 +184,22 @@ export default function RecurringScreen() {
                     }}
                     style={[
                       styles.segBtn,
+                      { backgroundColor: palette.surfaceMuted },
                       type === t && { backgroundColor: t === 'income' ? palette.income : palette.expense },
                     ]}
                   >
-                    <Text style={{ color: type === t ? '#FFF' : palette.textSecondary, fontWeight: '700' }}>
+                    <Text
+                      style={{
+                        color:
+                          type === t
+                            ? t === 'income'
+                              ? palette.primaryText
+                              : '#FFFFFF'
+                            : palette.textSecondary,
+                        fontFamily: CYBER_FONTS.headingBold,
+                        fontSize: 12,
+                      }}
+                    >
                       {t.toUpperCase()}
                     </Text>
                   </Pressable>
@@ -207,7 +236,7 @@ export default function RecurringScreen() {
                       { backgroundColor: frequency === f ? palette.primary : palette.surfaceMuted },
                     ]}
                   >
-                    <Text style={{ color: frequency === f ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                    <Text style={{ color: frequency === f ? palette.primaryText : palette.text, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
                       {f.toUpperCase()}
                     </Text>
                   </Pressable>
@@ -232,7 +261,7 @@ export default function RecurringScreen() {
                       { backgroundColor: accountId === a.id ? palette.primary : palette.surfaceMuted },
                     ]}
                   >
-                    <Text style={{ color: accountId === a.id ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                    <Text style={{ color: accountId === a.id ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                       {a.name}
                     </Text>
                   </Pressable>
@@ -240,16 +269,26 @@ export default function RecurringScreen() {
               </View>
 
               <View style={styles.switchRow}>
-                <Text style={{ color: palette.text, fontWeight: '600', flex: 1 }}>
+                <Text style={{ color: palette.text, fontFamily: CYBER_FONTS.bodySemi, flex: 1 }}>
                   Auto-post on due date
                 </Text>
-                <Switch value={autoPost} onValueChange={setAutoPost} />
+                <Switch
+                  value={autoPost}
+                  onValueChange={setAutoPost}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
+                />
               </View>
               <View style={styles.switchRow}>
-                <Text style={{ color: palette.text, fontWeight: '600', flex: 1 }}>
+                <Text style={{ color: palette.text, fontFamily: CYBER_FONTS.bodySemi, flex: 1 }}>
                   Schedule local due reminder
                 </Text>
-                <Switch value={reminderEnabled} onValueChange={setReminderEnabled} />
+                <Switch
+                  value={reminderEnabled}
+                  onValueChange={setReminderEnabled}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
+                />
               </View>
             </View>
           </ScrollView>
@@ -262,17 +301,17 @@ export default function RecurringScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 14 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  iconBox: { width: 40, height: 40, borderRadius: CYBER_RADII.control, alignItems: 'center', justifyContent: 'center' },
   actionsRow: { flexDirection: 'row', gap: 8 },
-  smallBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 15, borderRadius: 16 },
+  smallBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: CYBER_RADII.control },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: CYBER_RADII.control },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1 },
   seg: { flexDirection: 'row', gap: 8 },
-  segBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: '#64748B22' },
-  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  segBtn: { flex: 1, paddingVertical: 10, borderRadius: CYBER_RADII.control, alignItems: 'center' },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, fontFamily: CYBER_FONTS.body },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: CYBER_RADII.control },
   switchRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
 });

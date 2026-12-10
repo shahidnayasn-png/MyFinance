@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { exportBackupToJson, pickAndParseBackupFile } from '@/services/backupService';
 import { exportFinancialReportToPDF, exportTransactionsToCSV } from '@/services/exportService';
@@ -110,14 +111,14 @@ export default function ExportBackupScreen() {
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
         >
-          <View style={[styles.iconBox, { backgroundColor: '#FEE2E2' }]}>
-            <Ionicons name="document-text" size={24} color="#DC2626" />
+          <View style={[styles.iconBox, { backgroundColor: palette.expenseSoft, borderColor: 'rgba(255,49,49,0.4)', borderWidth: 1 }]}>
+            <Ionicons name="document-text" size={22} color={palette.expense} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
+            <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
               Export PDF Statement
             </Text>
-            <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+            <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
               Formatted summary + transaction ledger via expo-print
             </Text>
           </View>
@@ -129,14 +130,14 @@ export default function ExportBackupScreen() {
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
         >
-          <View style={[styles.iconBox, { backgroundColor: '#D1FAE5' }]}>
-            <Ionicons name="grid-outline" size={24} color="#059669" />
+          <View style={[styles.iconBox, { backgroundColor: palette.incomeSoft, borderColor: 'rgba(57,255,20,0.4)', borderWidth: 1 }]}>
+            <Ionicons name="grid-outline" size={22} color={palette.income} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
+            <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
               Export CSV Spreadsheet
             </Text>
-            <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+            <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
               {transactions.length} transactions ready for Excel / Google Sheets
             </Text>
           </View>
@@ -148,14 +149,14 @@ export default function ExportBackupScreen() {
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
         >
-          <View style={[styles.iconBox, { backgroundColor: '#DBEAFE' }]}>
-            <Ionicons name="cloud-upload-outline" size={24} color="#2563EB" />
+          <View style={[styles.iconBox, { backgroundColor: palette.surfaceMuted, borderColor: palette.border, borderWidth: 1 }]}>
+            <Ionicons name="cloud-upload-outline" size={22} color={palette.transfer} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
+            <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
               Create Full JSON Backup
             </Text>
-            <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+            <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
               Saves accounts, budgets, goals, recurring rules, loans & history
             </Text>
           </View>
@@ -167,14 +168,14 @@ export default function ExportBackupScreen() {
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
         >
-          <View style={[styles.iconBox, { backgroundColor: '#EDE9FE' }]}>
-            <Ionicons name="refresh-circle-outline" size={24} color="#7C3AED" />
+          <View style={[styles.iconBox, { backgroundColor: palette.surfaceMuted, borderColor: palette.border, borderWidth: 1 }]}>
+            <Ionicons name="refresh-circle-outline" size={22} color={palette.transfer} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
+            <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
               Restore From JSON Backup
             </Text>
-            <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+            <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
               Pick a previously exported MyFinance .json file
             </Text>
           </View>
@@ -195,15 +196,15 @@ export default function ExportBackupScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 12 },
-  infoCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16 },
+  infoCard: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: CYBER_RADII.card, borderWidth: 1, borderColor: 'rgba(57,255,20,0.35)' },
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 15,
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     gap: 14,
   },
-  iconBox: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  successBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14 },
+  iconBox: { width: 44, height: 44, borderRadius: CYBER_RADII.control, alignItems: 'center', justifyContent: 'center' },
+  successBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: CYBER_RADII.card, borderWidth: 1, borderColor: 'rgba(57,255,20,0.35)' },
 });

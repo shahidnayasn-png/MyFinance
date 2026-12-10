@@ -15,6 +15,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ManualSmsImportModal } from '@/components/ManualSmsImportModal';
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { DetectedTransaction, SmsClassification } from '@/types/finance';
@@ -147,9 +152,9 @@ export default function DetectedTransactionsScreen() {
               onPress={() => setManualOpen(true)}
               style={[styles.topBtn, { backgroundColor: palette.primary }]}
             >
-              <Ionicons name="clipboard-outline" size={16} color="#FFFFFF" />
-              <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
-                Import Bank SMS Manually
+              <Ionicons name="clipboard-outline" size={16} color={palette.primaryText} />
+              <Text style={{ color: palette.primaryText, fontSize: 12, fontFamily: CYBER_FONTS.headingBold }}>
+                IMPORT BANK SMS MANUALLY
               </Text>
             </Pressable>
             {smsSettings.enabled && smsPermissionStatus.readSmsGranted && (
@@ -170,6 +175,10 @@ export default function DetectedTransactionsScreen() {
         {/* Pending List */}
         {detectedTransactions.map((item) => {
           const cat = catMap.get(item.suggestedCategoryId);
+          const catColor = normalizeCyberColor(
+            cat?.color,
+            item.classification === 'income' || item.classification === 'refund' ? 'income' : 'expense'
+          );
           const acc = item.suggestedAccountId ? accMap.get(item.suggestedAccountId) : undefined;
           const badge = getTypeStyle(item.classification);
 
@@ -180,16 +189,16 @@ export default function DetectedTransactionsScreen() {
             >
               <View style={styles.itemHeader}>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>
+                  <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
                     {item.merchant}
                   </Text>
-                  <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+                  <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
                     {item.bankName || item.senderId}
                     {item.accountSuffix ? ` • A/C XX${item.accountSuffix}` : ''}
                     {acc ? ` (${acc.name})` : ''}
                   </Text>
                 </View>
-                <Text style={{ color: badge.color, fontSize: 18, fontWeight: '900' }}>
+                <Text style={{ color: badge.color, fontSize: 16, fontFamily: CYBER_FONTS.headingBold }}>
                   {formatCurrency(item.amount, currencySymbol)}
                 </Text>
               </View>
@@ -199,29 +208,29 @@ export default function DetectedTransactionsScreen() {
                   onPress={() => setTypePickerItem(item)}
                   style={[styles.chip, { backgroundColor: badge.bg }]}
                 >
-                  <Text style={{ color: badge.color, fontSize: 11, fontWeight: '800' }}>
+                  <Text style={{ color: badge.color, fontSize: 10.5, fontFamily: CYBER_FONTS.heading }}>
                     {item.classification.replace('_', ' ').toUpperCase()} ▾
                   </Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => setCatPickerItem(item)}
-                  style={[styles.chip, { backgroundColor: `${cat?.color || palette.primary}1F` }]}
+                  style={[styles.chip, { backgroundColor: `${catColor}20` }]}
                 >
-                  <Ionicons name={(cat?.icon || 'pricetag') as any} size={12} color={cat?.color || palette.primary} />
-                  <Text style={{ color: palette.text, fontSize: 11, fontWeight: '700' }}>
+                  <Ionicons name={(cat?.icon || 'pricetag') as any} size={12} color={catColor} />
+                  <Text style={{ color: palette.text, fontSize: 11, fontFamily: CYBER_FONTS.bodyBold }}>
                     {cat?.name || 'Other'} ▾
                   </Text>
                 </Pressable>
 
                 <View style={[styles.chip, { backgroundColor: palette.surfaceMuted }]}>
-                  <Text style={{ color: palette.textSecondary, fontSize: 11, fontWeight: '600' }}>
+                  <Text style={{ color: palette.textSecondary, fontSize: 11, fontFamily: CYBER_FONTS.bodyMedium }}>
                     {item.detectionSource}
                   </Text>
                 </View>
               </View>
 
-              <Text style={{ color: palette.textMuted, fontSize: 11 }}>
+              <Text style={{ color: palette.textMuted, fontSize: 11, fontFamily: CYBER_FONTS.body }}>
                 {item.transactionDate} {item.transactionTime}
                 {item.referenceNumber ? ` • Ref ${item.referenceNumber}` : ''}
               </Text>
@@ -232,8 +241,10 @@ export default function DetectedTransactionsScreen() {
                   onPress={() => handleConfirm(item.id)}
                   style={[styles.confirmBtn, { backgroundColor: palette.income }]}
                 >
-                  <Ionicons name="checkmark-circle-outline" size={16} color="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '800' }}>Confirm</Text>
+                  <Ionicons name="checkmark-circle-outline" size={16} color={palette.primaryText} />
+                  <Text style={{ color: palette.primaryText, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
+                    CONFIRM
+                  </Text>
                 </Pressable>
                 <Pressable
                   onPress={() => openEditor(item)}
@@ -301,6 +312,7 @@ export default function DetectedTransactionsScreen() {
             <View style={styles.catGrid}>
               {categories.map((c) => {
                 const active = catPickerItem?.suggestedCategoryId === c.id;
+                const catColor = normalizeCyberColor(c.color, c.type === 'income' ? 'income' : 'expense');
                 return (
                   <Pressable
                     key={c.id}
@@ -315,13 +327,13 @@ export default function DetectedTransactionsScreen() {
                     style={[
                       styles.catOption,
                       {
-                        backgroundColor: active ? `${c.color}22` : palette.surface,
-                        borderColor: active ? c.color : palette.border,
+                        backgroundColor: active ? `${catColor}22` : palette.surface,
+                        borderColor: active ? catColor : palette.border,
                       },
                     ]}
                   >
-                    <Ionicons name={c.icon as any} size={18} color={c.color} />
-                    <Text style={{ color: palette.text, fontSize: 13, fontWeight: '700' }}>
+                    <Ionicons name={c.icon as any} size={18} color={catColor} />
+                    <Text style={{ color: palette.text, fontSize: 13, fontFamily: CYBER_FONTS.bodyBold }}>
                       {c.name}
                     </Text>
                   </Pressable>
@@ -416,7 +428,7 @@ export default function DetectedTransactionsScreen() {
                       { backgroundColor: editType === c.value ? palette.primary : palette.surfaceMuted },
                     ]}
                   >
-                    <Text style={{ color: editType === c.value ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                    <Text style={{ color: editType === c.value ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                       {c.label}
                     </Text>
                   </Pressable>
@@ -434,7 +446,7 @@ export default function DetectedTransactionsScreen() {
                       { backgroundColor: editAccountId === a.id ? palette.primary : palette.surfaceMuted },
                     ]}
                   >
-                    <Text style={{ color: editAccountId === a.id ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                    <Text style={{ color: editAccountId === a.id ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                       {a.name}
                     </Text>
                   </Pressable>
@@ -443,25 +455,28 @@ export default function DetectedTransactionsScreen() {
 
               <Text style={[styles.label, { color: palette.textSecondary }]}>Category</Text>
               <View style={styles.wrapRow}>
-                {categories.map((c) => (
-                  <Pressable
-                    key={c.id}
-                    onPress={() => setEditCategoryId(c.id)}
-                    style={[
-                      styles.pill,
-                      {
-                        backgroundColor:
-                          editCategoryId === c.id ? `${c.color}28` : palette.surfaceMuted,
-                        borderColor: editCategoryId === c.id ? c.color : 'transparent',
-                        borderWidth: 1.5,
-                      },
-                    ]}
-                  >
-                    <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
-                      {c.name}
-                    </Text>
-                  </Pressable>
-                ))}
+                {categories.map((c) => {
+                  const catColor = normalizeCyberColor(c.color, c.type === 'income' ? 'income' : 'expense');
+                  return (
+                    <Pressable
+                      key={c.id}
+                      onPress={() => setEditCategoryId(c.id)}
+                      style={[
+                        styles.pill,
+                        {
+                          backgroundColor:
+                            editCategoryId === c.id ? `${catColor}28` : palette.surfaceMuted,
+                          borderColor: editCategoryId === c.id ? catColor : palette.border,
+                          borderWidth: 1,
+                        },
+                      ]}
+                    >
+                      <Text style={{ color: palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
+                        {c.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
             </View>
           </ScrollView>
@@ -474,7 +489,7 @@ export default function DetectedTransactionsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 12 },
-  topCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  topCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   topBtns: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   topBtn: {
     flex: 1,
@@ -485,7 +500,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 11,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   scanBtn: {
     flexDirection: 'row',
@@ -493,9 +508,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingVertical: 11,
     paddingHorizontal: 14,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
+    borderWidth: 1,
+    borderColor: 'rgba(57,255,20,0.4)',
   },
-  itemCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  itemCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   itemHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   metaChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: {
@@ -504,7 +521,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 9,
+    borderRadius: CYBER_RADII.control,
   },
   actionsRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
   confirmBtn: {
@@ -514,16 +531,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     paddingVertical: 9,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
   },
   secBtn: {
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emptyCard: { borderRadius: 18, borderWidth: 1, padding: 28, alignItems: 'center', gap: 8 },
+  emptyCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 28, alignItems: 'center', gap: 8 },
   modalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -538,20 +555,20 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(8,8,8,0.82)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  dialog: { width: '100%', maxWidth: 340, borderRadius: 20, borderWidth: 1, padding: 18, gap: 10 },
-  typeRow: { paddingVertical: 11, paddingHorizontal: 14, borderRadius: 12 },
-  label: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  dialog: { width: '100%', maxWidth: 340, borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 18, gap: 10 },
+  typeRow: { paddingVertical: 11, paddingHorizontal: 14, borderRadius: CYBER_RADII.control },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: CYBER_FONTS.body },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  pill: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 10 },
+  pill: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: CYBER_RADII.control },
 });

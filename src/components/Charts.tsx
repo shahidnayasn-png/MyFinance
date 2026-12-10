@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
-import { FinancePalette } from '@/constants/financeTheme';
+import { CYBER_FONTS, CYBER_RADII, FinancePalette } from '@/constants/financeTheme';
 import { formatCurrency } from '@/utils/format';
 
 export interface DonutSlice {
@@ -10,6 +10,24 @@ export interface DonutSlice {
   label: string;
   value: number;
   color: string;
+}
+
+function getCyberSliceColor(index: number, palette: FinancePalette): string {
+  // Strictly derive from palette's 4 colors (red, white/black, green with opacity steps for visual separation)
+  const neutral = palette.text;
+  const isDark = palette.mode === 'dark';
+  const neutralMid = isDark ? 'rgba(255, 255, 255, 0.62)' : 'rgba(8, 8, 8, 0.62)';
+  const neutralDim = isDark ? 'rgba(255, 255, 255, 0.34)' : 'rgba(8, 8, 8, 0.34)';
+  const steps = [
+    palette.expense,
+    neutral,
+    'rgba(255, 49, 49, 0.65)',
+    neutralMid,
+    'rgba(57, 255, 20, 0.85)',
+    neutralDim,
+    'rgba(255, 49, 49, 0.38)',
+  ];
+  return steps[index % steps.length];
 }
 
 export function DonutChart({
@@ -29,12 +47,17 @@ export function DonutChart({
   if (total <= 0) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={{ color: palette.textMuted, fontSize: 13 }}>
+        <Text style={{ color: palette.textMuted, fontSize: 13, fontFamily: CYBER_FONTS.body }}>
           No expense data for this period yet.
         </Text>
       </View>
     );
   }
+
+  const coloredSlices = slices.map((s, idx) => ({
+    ...s,
+    cyberColor: getCyberSliceColor(idx, palette),
+  }));
 
   const radius = size * 0.36;
   const strokeWidth = size * 0.14;
@@ -42,14 +65,14 @@ export function DonutChart({
   const center = size / 2;
 
   let cumulativePct = 0;
-  const selectedSlice = slices.find((s) => s.id === selectedId) || null;
+  const selectedSlice = coloredSlices.find((s) => s.id === selectedId) || null;
 
   return (
     <View style={styles.donutWrap}>
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={size} height={size}>
           <G rotation="-90" origin={`${center}, ${center}`}>
-            {slices.map((slice) => {
+            {coloredSlices.map((slice) => {
               const pct = slice.value / total;
               const dashLength = Math.max(0, pct * circumference - 2);
               const dashOffset = -cumulativePct * circumference;
@@ -61,7 +84,7 @@ export function DonutChart({
                   cx={center}
                   cy={center}
                   r={radius}
-                  stroke={slice.color}
+                  stroke={slice.cyberColor}
                   strokeWidth={isSelected ? strokeWidth + 5 : strokeWidth}
                   strokeDasharray={`${dashLength} ${circumference}`}
                   strokeDashoffset={dashOffset}
@@ -75,13 +98,13 @@ export function DonutChart({
         </Svg>
         <View style={styles.donutCenter} pointerEvents="none">
           <Text style={[styles.donutCenterLabel, { color: palette.textMuted }]} numberOfLines={1}>
-            {selectedSlice ? selectedSlice.label : 'Total Spend'}
+            {selectedSlice ? selectedSlice.label : 'TOTAL SPEND'}
           </Text>
           <Text style={[styles.donutCenterValue, { color: palette.text }]} numberOfLines={1}>
             {formatCurrency(selectedSlice ? selectedSlice.value : total, currencySymbol, true)}
           </Text>
           {selectedSlice && (
-            <Text style={{ color: selectedSlice.color, fontSize: 11, fontWeight: '700' }}>
+            <Text style={{ color: selectedSlice.cyberColor, fontSize: 11, fontFamily: CYBER_FONTS.heading }}>
               {Math.round((selectedSlice.value / total) * 100)}%
             </Text>
           )}
@@ -89,7 +112,7 @@ export function DonutChart({
       </View>
 
       <View style={styles.legendList}>
-        {slices.slice(0, 6).map((slice) => {
+        {coloredSlices.slice(0, 6).map((slice) => {
           const pct = Math.round((slice.value / total) * 100);
           const active = selectedId === slice.id;
           return (
@@ -98,10 +121,15 @@ export function DonutChart({
               onPress={() => setSelectedId((prev) => (prev === slice.id ? null : slice.id))}
               style={[
                 styles.legendRow,
-                active && { backgroundColor: palette.surfaceMuted, borderRadius: 8 },
+                active && {
+                  backgroundColor: palette.surfaceMuted,
+                  borderColor: palette.border,
+                  borderWidth: 1,
+                  borderRadius: CYBER_RADII.control,
+                },
               ]}
             >
-              <View style={[styles.dot, { backgroundColor: slice.color }]} />
+              <View style={[styles.dot, { backgroundColor: slice.cyberColor }]} />
               <Text style={[styles.legendLabel, { color: palette.text }]} numberOfLines={1}>
                 {slice.label}
               </Text>
@@ -154,7 +182,7 @@ export function MonthlyBarChart({
                 y={padTop + chartHeight - incH}
                 width={barWidth}
                 height={incH}
-                rx={4}
+                rx={1}
                 fill={palette.income}
               />
               <Rect
@@ -162,7 +190,7 @@ export function MonthlyBarChart({
                 y={padTop + chartHeight - expH}
                 width={barWidth}
                 height={expH}
-                rx={4}
+                rx={1}
                 fill={palette.expense}
               />
               <SvgText
@@ -182,13 +210,13 @@ export function MonthlyBarChart({
       <View style={styles.barLegend}>
         <View style={styles.barLegendItem}>
           <View style={[styles.dot, { backgroundColor: palette.income }]} />
-          <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+          <Text style={{ color: palette.textSecondary, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
             Income (peak {formatCurrency(Math.max(...data.map((d) => d.income), 0), currencySymbol, true)})
           </Text>
         </View>
         <View style={styles.barLegendItem}>
           <View style={[styles.dot, { backgroundColor: palette.expense }]} />
-          <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+          <Text style={{ color: palette.textSecondary, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
             Expense (peak {formatCurrency(Math.max(...data.map((d) => d.expense), 0), currencySymbol, true)})
           </Text>
         </View>
@@ -209,7 +237,7 @@ export function TrendLineChart({
   if (values.length < 2) {
     return (
       <View style={styles.emptyBox}>
-        <Text style={{ color: palette.textMuted, fontSize: 13 }}>
+        <Text style={{ color: palette.textMuted, fontSize: 13, fontFamily: CYBER_FONTS.body }}>
           Add more transactions to view trend line.
         </Text>
       </View>
@@ -242,9 +270,9 @@ export function TrendLineChart({
         </LinearGradient>
       </Defs>
       <Path d={areaPath} fill="url(#trendGrad)" />
-      <Path d={linePath} stroke={palette.primary} strokeWidth={2.5} fill="none" />
+      <Path d={linePath} stroke={palette.primary} strokeWidth={2} fill="none" />
       {pts.map((p, i) => (
-        <Circle key={i} cx={p.x} cy={p.y} r={3} fill={palette.primary} />
+        <Rect key={i} x={p.x - 2.5} y={p.y - 2.5} width={5} height={5} fill={palette.primary} />
       ))}
       {labels.map((lbl, i) => {
         if (!lbl) return null;
@@ -283,12 +311,13 @@ const styles = StyleSheet.create({
     width: '56%',
   },
   donutCenterLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 9.5,
+    fontFamily: CYBER_FONTS.heading,
+    letterSpacing: 0.6,
   },
   donutCenterValue: {
-    fontSize: 17,
-    fontWeight: '800',
+    fontSize: 15,
+    fontFamily: CYBER_FONTS.headingBold,
     marginTop: 2,
   },
   legendList: {
@@ -303,18 +332,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 9,
+    height: 9,
+    borderRadius: 1,
   },
   legendLabel: {
     flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontFamily: CYBER_FONTS.bodyMedium,
   },
   legendValue: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: CYBER_FONTS.bodySemi,
   },
   barLegend: {
     flexDirection: 'row',

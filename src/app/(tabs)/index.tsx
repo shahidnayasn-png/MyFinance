@@ -5,8 +5,14 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { HudCard } from '@/components/CyberHud';
 import { TransactionModal } from '@/components/TransactionModal';
 import { TransactionRow } from '@/components/TransactionRow';
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { generateOfflineInsights } from '@/services/assistant';
 import { useFinanceStore } from '@/store/useFinanceStore';
@@ -109,34 +115,34 @@ export default function DashboardScreen() {
         {/* Top Bar */}
         <View style={styles.topBar}>
           <View>
-            <Text style={[styles.appName, { color: palette.text }]}>MyFinance</Text>
-            <Text style={{ color: palette.textMuted, fontSize: 12, fontWeight: '600' }}>
-              {formatMonthLabel(currentMonth)} • Offline Vault
+            <Text style={[styles.appName, { color: palette.text }]}>MYFINANCE</Text>
+            <Text style={{ color: palette.textMuted, fontSize: 11, fontFamily: CYBER_FONTS.bodySemi, letterSpacing: 0.4 }}>
+              {formatMonthLabel(currentMonth).toUpperCase()} // OFFLINE VAULT
             </Text>
           </View>
           <View style={styles.topIcons}>
             {settings.pinEnabled && (
               <Pressable
                 onPress={lockApp}
-                style={[styles.iconCircle, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                style={[styles.iconSquare, { backgroundColor: palette.surface, borderColor: palette.border }]}
               >
-                <Ionicons name="lock-closed-outline" size={19} color={palette.text} />
+                <Ionicons name="lock-closed-outline" size={18} color={palette.primary} />
               </Pressable>
             )}
             <Pressable
               onPress={() => router.push('/notifications')}
-              style={[styles.iconCircle, { backgroundColor: palette.surface, borderColor: palette.border }]}
+              style={[styles.iconSquare, { backgroundColor: palette.surface, borderColor: palette.border }]}
             >
-              <Ionicons name="notifications-outline" size={19} color={palette.text} />
+              <Ionicons name="notifications-outline" size={18} color={palette.text} />
               {hasUnreadAlerts && (
                 <View
                   style={{
                     position: 'absolute',
-                    top: 7,
-                    right: 7,
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
+                    top: 6,
+                    right: 6,
+                    width: 7,
+                    height: 7,
+                    borderRadius: 1,
                     backgroundColor: palette.expense,
                   }}
                 />
@@ -144,25 +150,20 @@ export default function DashboardScreen() {
             </Pressable>
             <Pressable
               onPress={() => router.push('/settings')}
-              style={[styles.iconCircle, { backgroundColor: palette.surface, borderColor: palette.border }]}
+              style={[styles.iconSquare, { backgroundColor: palette.surface, borderColor: palette.border }]}
             >
-              <Ionicons name="settings-outline" size={19} color={palette.text} />
+              <Ionicons name="settings-outline" size={18} color={palette.text} />
             </Pressable>
           </View>
         </View>
 
-        {/* Hero Net Worth Card */}
-        <LinearGradient
-          colors={[palette.heroStart, palette.heroEnd]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroCard}
-        >
+        {/* Hero Net Worth HUD Card */}
+        <HudCard palette={palette} accent="green" glow style={styles.heroCard}>
           <View style={styles.heroTop}>
-            <Text style={styles.heroLabel}>Total Net Worth</Text>
-            <View style={styles.todayPill}>
+            <Text style={styles.heroLabel}>NET WORTH // ACTIVE VAULT</Text>
+            <View style={[styles.todayPill, { borderColor: palette.primary }]}>
               <Text style={styles.todayPillText}>
-                Today: {formatCurrency(todayExpense, settings.currencySymbol)}
+                TODAY OUT: {formatCurrency(todayExpense, settings.currencySymbol)}
               </Text>
             </View>
           </View>
@@ -173,101 +174,127 @@ export default function DashboardScreen() {
           <View style={styles.heroMetrics}>
             <View style={styles.heroMetricItem}>
               <View style={styles.metricTitleRow}>
-                <Ionicons name="arrow-down-circle" size={16} color="#34D399" />
-                <Text style={styles.heroMetricLabel}>Income</Text>
+                <Ionicons name="arrow-down" size={14} color={palette.income} />
+                <Text style={styles.heroMetricLabel}>INCOME</Text>
               </View>
-              <Text style={styles.heroMetricVal}>
+              <Text style={[styles.heroMetricVal, { color: palette.income }]}>
                 {formatCurrency(monthIncome, settings.currencySymbol)}
               </Text>
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroMetricItem}>
               <View style={styles.metricTitleRow}>
-                <Ionicons name="arrow-up-circle" size={16} color="#FCA5A5" />
-                <Text style={styles.heroMetricLabel}>Expense</Text>
+                <Ionicons name="arrow-up" size={14} color={palette.expense} />
+                <Text style={styles.heroMetricLabel}>EXPENSE</Text>
               </View>
-              <Text style={styles.heroMetricVal}>
+              <Text style={[styles.heroMetricVal, { color: palette.expense }]}>
                 {formatCurrency(monthExpense, settings.currencySymbol)}
               </Text>
             </View>
             <View style={styles.heroDivider} />
             <View style={styles.heroMetricItem}>
               <View style={styles.metricTitleRow}>
-                <Ionicons name="pulse" size={16} color="#93C5FD" />
-                <Text style={styles.heroMetricLabel}>Net Flow</Text>
+                <Ionicons name="pulse" size={14} color="#FFFFFF" />
+                <Text style={styles.heroMetricLabel}>NET FLOW</Text>
               </View>
-              <Text style={styles.heroMetricVal}>
+              <Text
+                style={[
+                  styles.heroMetricVal,
+                  { color: monthIncome - monthExpense >= 0 ? palette.income : palette.expense },
+                ]}
+              >
                 {formatCurrency(monthIncome - monthExpense, settings.currencySymbol, true)}
               </Text>
             </View>
           </View>
-        </LinearGradient>
+        </HudCard>
 
         {/* Quick Actions */}
         <View style={styles.quickRow}>
           <Pressable
             onPress={() => openQuickAdd('expense', false)}
-            style={[styles.quickBtn, { backgroundColor: palette.expenseSoft }]}
+            style={[styles.quickBtn, { backgroundColor: palette.expenseSoft, borderColor: 'rgba(255,49,49,0.45)' }]}
           >
-            <Ionicons name="remove-circle" size={22} color={palette.expense} />
-            <Text style={[styles.quickText, { color: palette.expense }]}>Expense</Text>
+            <Ionicons name="remove" size={20} color={palette.expense} />
+            <Text style={[styles.quickText, { color: palette.expense }]}>EXPENSE</Text>
           </Pressable>
           <Pressable
             onPress={() => openQuickAdd('income', false)}
-            style={[styles.quickBtn, { backgroundColor: palette.incomeSoft }]}
+            style={[styles.quickBtn, { backgroundColor: palette.incomeSoft, borderColor: 'rgba(57,255,20,0.45)' }]}
           >
-            <Ionicons name="add-circle" size={22} color={palette.income} />
-            <Text style={[styles.quickText, { color: palette.income }]}>Income</Text>
+            <Ionicons name="add" size={20} color={palette.income} />
+            <Text style={[styles.quickText, { color: palette.income }]}>INCOME</Text>
           </Pressable>
           <Pressable
             onPress={() => openQuickAdd('transfer', false)}
-            style={[styles.quickBtn, { backgroundColor: palette.transferSoft }]}
+            style={[styles.quickBtn, { backgroundColor: palette.transferSoft, borderColor: palette.border }]}
           >
-            <Ionicons name="swap-horizontal" size={22} color={palette.transfer} />
-            <Text style={[styles.quickText, { color: palette.transfer }]}>Transfer</Text>
+            <Ionicons name="swap-horizontal" size={20} color={palette.transfer} />
+            <Text style={[styles.quickText, { color: palette.transfer }]}>TRANSFER</Text>
           </Pressable>
           <Pressable
             onPress={() => openQuickAdd('expense', true)}
-            style={[styles.quickBtn, { backgroundColor: palette.primarySoft }]}
+            style={[styles.quickBtn, { backgroundColor: palette.primarySoft, borderColor: 'rgba(57,255,20,0.45)' }]}
           >
-            <Ionicons name="mic" size={22} color={palette.primary} />
-            <Text style={[styles.quickText, { color: palette.primary }]}>Smart/Voice</Text>
+            <Ionicons name="mic" size={20} color={palette.primary} />
+            <Text style={[styles.quickText, { color: palette.primary }]}>VOICE</Text>
           </Pressable>
         </View>
 
         {/* Accounts Strip */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>Accounts</Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>ACCOUNTS</Text>
           <Pressable onPress={() => router.push('/accounts')}>
-            <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 13 }}>Manage</Text>
+            <Text style={{ color: palette.primary, fontFamily: CYBER_FONTS.heading, fontSize: 11 }}>
+              MANAGE
+            </Text>
           </Pressable>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.accountsRow}>
-          {accounts.map((acc) => (
-            <Pressable
-              key={acc.id}
-              onPress={() => router.push('/accounts')}
-              style={[
-                styles.accCard,
-                { backgroundColor: palette.surface, borderColor: palette.border },
-              ]}
-            >
-              <View style={[styles.accIcon, { backgroundColor: `${acc.color}20` }]}>
-                <Ionicons name={acc.icon as any} size={18} color={acc.color} />
-              </View>
-              <Text style={[styles.accName, { color: palette.textSecondary }]} numberOfLines={1}>
-                {acc.name}
-              </Text>
-              <Text
+          {accounts.map((acc) => {
+            const accColor = normalizeCyberColor(acc.color, acc.balance >= 0 ? 'income' : 'expense');
+            const displayIconColor =
+              accColor === '#FFFFFF' && palette.mode === 'light' ? '#080808' : accColor;
+            return (
+              <Pressable
+                key={acc.id}
+                onPress={() => router.push('/accounts')}
                 style={[
-                  styles.accBalance,
-                  { color: acc.balance < 0 ? palette.expense : palette.text },
+                  styles.accCard,
+                  { backgroundColor: palette.surface, borderColor: palette.border },
                 ]}
               >
-                {formatCurrency(acc.balance, settings.currencySymbol)}
-              </Text>
-            </Pressable>
-          ))}
+                <View
+                  style={[
+                    styles.accIcon,
+                    {
+                      backgroundColor:
+                        displayIconColor === palette.income
+                          ? palette.incomeSoft
+                          : displayIconColor === palette.expense
+                          ? palette.expenseSoft
+                          : palette.surfaceMuted,
+                      borderColor: palette.border,
+                      borderWidth: 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name={acc.icon as any} size={17} color={displayIconColor} />
+                </View>
+                <Text style={[styles.accName, { color: palette.textSecondary }]} numberOfLines={1}>
+                  {acc.name}
+                </Text>
+                <Text
+                  style={[
+                    styles.accBalance,
+                    { color: acc.balance < 0 ? palette.expense : palette.text },
+                  ]}
+                >
+                  {formatCurrency(acc.balance, settings.currencySymbol)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </ScrollView>
 
         {/* Pending Bank SMS Review Banner (only shown when pending items exist) */}
@@ -279,8 +306,8 @@ export default function DashboardScreen() {
               { backgroundColor: palette.warningSoft, borderColor: palette.warning },
             ]}
           >
-            <View style={[styles.scoreBadge, { backgroundColor: palette.surface }]}>
-              <Ionicons name="chatbox-ellipses" size={20} color={palette.warning} />
+            <View style={[styles.scoreBadge, { backgroundColor: palette.surface, borderColor: palette.expense, borderWidth: 1 }]}>
+              <Ionicons name="chatbox-ellipses" size={20} color={palette.expense} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.insightTitle, { color: palette.text }]}>
@@ -302,11 +329,11 @@ export default function DashboardScreen() {
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
-          <View style={[styles.scoreBadge, { backgroundColor: palette.primarySoft }]}>
-            <Text style={{ color: palette.primary, fontWeight: '900', fontSize: 16 }}>
+          <View style={[styles.scoreBadge, { backgroundColor: palette.primarySoft, borderColor: palette.primary, borderWidth: 1 }]}>
+            <Text style={{ color: palette.primary, fontFamily: CYBER_FONTS.headingBold, fontSize: 15 }}>
               {assistantPreview.healthScore}
             </Text>
-            <Text style={{ color: palette.primary, fontSize: 9, fontWeight: '700' }}>SCORE</Text>
+            <Text style={{ color: palette.primary, fontSize: 8, fontFamily: CYBER_FONTS.heading }}>SCORE</Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[styles.insightTitle, { color: palette.text }]}>
@@ -324,9 +351,11 @@ export default function DashboardScreen() {
         {budgetSummary.length > 0 && (
           <View style={[styles.cardBlock, { backgroundColor: palette.surface, borderColor: palette.border }]}>
             <View style={styles.sectionHeaderInline}>
-              <Text style={[styles.sectionTitle, { color: palette.text }]}>Monthly Budgets</Text>
+              <Text style={[styles.sectionTitle, { color: palette.text }]}>MONTHLY BUDGETS</Text>
               <Pressable onPress={() => router.push('/budgets')}>
-                <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 13 }}>See all</Text>
+                <Text style={{ color: palette.primary, fontFamily: CYBER_FONTS.heading, fontSize: 11 }}>
+                  SEE ALL
+                </Text>
               </Pressable>
             </View>
             {budgetSummary.slice(0, 3).map((b) => {
@@ -362,9 +391,11 @@ export default function DashboardScreen() {
 
         {/* Recent Transactions */}
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>Recent Transactions</Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>RECENT TRANSACTIONS</Text>
           <Pressable onPress={() => router.push('/(tabs)/transactions')}>
-            <Text style={{ color: palette.primary, fontWeight: '700', fontSize: 13 }}>See all</Text>
+            <Text style={{ color: palette.primary, fontFamily: CYBER_FONTS.heading, fontSize: 11 }}>
+              SEE ALL
+            </Text>
           </Pressable>
         </View>
         <View style={{ gap: 10 }}>
@@ -418,43 +449,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  appName: { fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
+  appName: { fontSize: 22, fontFamily: CYBER_FONTS.headingExtra, letterSpacing: 1 },
   topIcons: { flexDirection: 'row', gap: 8 },
-  iconCircle: {
+  iconSquare: {
     width: 40,
     height: 40,
-    borderRadius: 13,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroCard: {
-    borderRadius: 24,
-    padding: 20,
+    backgroundColor: '#080808',
+    padding: 18,
     gap: 12,
   },
-  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  heroLabel: { color: '#CBD5E1', fontSize: 13, fontWeight: '600' },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  heroLabel: { color: 'rgba(255,255,255,0.68)', fontSize: 10.5, fontFamily: CYBER_FONTS.heading, letterSpacing: 0.8 },
   todayPill: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(57,255,20,0.08)',
+    borderWidth: 1,
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: CYBER_RADII.control,
   },
-  todayPillText: { color: '#F8FAFC', fontSize: 11, fontWeight: '700' },
-  heroBalance: { color: '#FFFFFF', fontSize: 34, fontWeight: '900', letterSpacing: -0.5 },
+  todayPillText: { color: '#FFFFFF', fontSize: 10, fontFamily: CYBER_FONTS.heading },
+  heroBalance: { color: '#FFFFFF', fontSize: 30, fontFamily: CYBER_FONTS.headingExtra, letterSpacing: 0.4 },
   heroMetrics: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.09)',
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderRadius: CYBER_RADII.control,
+    paddingVertical: 11,
+    paddingHorizontal: 8,
   },
   heroMetricItem: { flex: 1, alignItems: 'center', gap: 4 },
   metricTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  heroMetricLabel: { color: '#CBD5E1', fontSize: 11, fontWeight: '600' },
-  heroMetricVal: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  heroMetricLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 9.5, fontFamily: CYBER_FONTS.heading, letterSpacing: 0.5 },
+  heroMetricVal: { color: '#FFFFFF', fontSize: 12.5, fontFamily: CYBER_FONTS.headingBold },
   heroDivider: { width: 1, height: 28, backgroundColor: 'rgba(255,255,255,0.18)' },
   quickRow: { flexDirection: 'row', gap: 8 },
   quickBtn: {
@@ -462,10 +496,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 12,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.control,
+    borderWidth: 1,
     gap: 4,
   },
-  quickText: { fontSize: 11, fontWeight: '800' },
+  quickText: { fontSize: 10, fontFamily: CYBER_FONTS.heading, letterSpacing: 0.3 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -478,11 +513,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 8,
   },
-  sectionTitle: { fontSize: 17, fontWeight: '800' },
+  sectionTitle: { fontSize: 14, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.8 },
   accountsRow: { gap: 10, paddingRight: 4 },
   accCard: {
     width: 144,
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 13,
     gap: 8,
@@ -490,40 +525,40 @@ const styles = StyleSheet.create({
   accIcon: {
     width: 34,
     height: 34,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  accName: { fontSize: 12, fontWeight: '600' },
-  accBalance: { fontSize: 16, fontWeight: '800' },
+  accName: { fontSize: 12, fontFamily: CYBER_FONTS.bodyMedium },
+  accBalance: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold },
   insightCard: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     gap: 12,
   },
   scoreBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 46,
+    height: 46,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  insightTitle: { fontSize: 14, fontWeight: '800' },
+  insightTitle: { fontSize: 13.5, fontFamily: CYBER_FONTS.bodyBold },
   cardBlock: {
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 14,
     gap: 10,
   },
   budgetItem: { gap: 6 },
   budgetLabelRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 4 },
+  progressTrack: { height: 7, borderRadius: CYBER_RADII.sharp, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: CYBER_RADII.sharp },
   emptyCard: {
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 20,
     alignItems: 'center',

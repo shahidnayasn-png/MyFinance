@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { formatMonthLabel, getMonthKey, getTodayISO, shiftMonthKey, toISODate } from '@/utils/format';
 
@@ -52,18 +53,28 @@ export function DatePickerModal({
                 onSelect(getTodayISO());
                 onClose();
               }}
-              style={[styles.quickChip, { backgroundColor: palette.primarySoft }]}
+              style={[
+                styles.quickChip,
+                { backgroundColor: palette.primarySoft, borderColor: palette.primary, borderWidth: 1 },
+              ]}
             >
-              <Text style={{ color: palette.primary, fontWeight: '800', fontSize: 12 }}>Today</Text>
+              <Text style={{ color: palette.primary, fontFamily: CYBER_FONTS.heading, fontSize: 11 }}>
+                TODAY
+              </Text>
             </Pressable>
             <Pressable
               onPress={() => {
                 onSelect(tomorrowISO);
                 onClose();
               }}
-              style={[styles.quickChip, { backgroundColor: palette.primarySoft }]}
+              style={[
+                styles.quickChip,
+                { backgroundColor: palette.primarySoft, borderColor: palette.primary, borderWidth: 1 },
+              ]}
             >
-              <Text style={{ color: palette.primary, fontWeight: '800', fontSize: 12 }}>Tomorrow</Text>
+              <Text style={{ color: palette.primary, fontFamily: CYBER_FONTS.heading, fontSize: 11 }}>
+                TOMORROW
+              </Text>
             </Pressable>
           </View>
 
@@ -106,13 +117,13 @@ export function DatePickerModal({
                   }}
                   style={[
                     styles.dayCell,
-                    selected && { backgroundColor: palette.primary, borderRadius: 10 },
+                    selected && { backgroundColor: palette.primary, borderRadius: CYBER_RADII.control },
                   ]}
                 >
                   <Text
                     style={{
-                      color: selected ? '#FFFFFF' : palette.text,
-                      fontWeight: selected ? '800' : '600',
+                      color: selected ? palette.primaryText : palette.text,
+                      fontFamily: selected ? CYBER_FONTS.headingBold : CYBER_FONTS.bodyMedium,
                       fontSize: 13,
                     }}
                   >
@@ -169,10 +180,20 @@ export function TimePickerModal({
                   onPress={() => setHour(h)}
                   style={[
                     styles.timeChip,
-                    { backgroundColor: active ? palette.primary : palette.surfaceMuted },
+                    {
+                      backgroundColor: active ? palette.primary : palette.surfaceMuted,
+                      borderColor: active ? palette.primary : palette.border,
+                      borderWidth: 1,
+                    },
                   ]}
                 >
-                  <Text style={{ color: active ? '#FFF' : palette.text, fontWeight: '700', fontSize: 13 }}>
+                  <Text
+                    style={{
+                      color: active ? palette.primaryText : palette.text,
+                      fontFamily: active ? CYBER_FONTS.headingBold : CYBER_FONTS.bodySemi,
+                      fontSize: 13,
+                    }}
+                  >
                     {String(h).padStart(2, '0')}
                   </Text>
                 </Pressable>
@@ -190,10 +211,20 @@ export function TimePickerModal({
                   onPress={() => setMinute(m)}
                   style={[
                     styles.minChip,
-                    { backgroundColor: active ? palette.primary : palette.surfaceMuted },
+                    {
+                      backgroundColor: active ? palette.primary : palette.surfaceMuted,
+                      borderColor: active ? palette.primary : palette.border,
+                      borderWidth: 1,
+                    },
                   ]}
                 >
-                  <Text style={{ color: active ? '#FFF' : palette.text, fontWeight: '700', fontSize: 13 }}>
+                  <Text
+                    style={{
+                      color: active ? palette.primaryText : palette.text,
+                      fontFamily: active ? CYBER_FONTS.headingBold : CYBER_FONTS.bodySemi,
+                      fontSize: 13,
+                    }}
+                  >
                     :{String(m).padStart(2, '0')}
                   </Text>
                 </Pressable>
@@ -204,9 +235,12 @@ export function TimePickerModal({
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
             <Pressable
               onPress={onClose}
-              style={[styles.closeBtn, { flex: 1, backgroundColor: palette.surfaceMuted }]}
+              style={[
+                styles.closeBtn,
+                { flex: 1, backgroundColor: palette.surfaceMuted, borderColor: palette.border, borderWidth: 1 },
+              ]}
             >
-              <Text style={{ color: palette.textSecondary, fontWeight: '700' }}>Cancel</Text>
+              <Text style={{ color: palette.textSecondary, fontFamily: CYBER_FONTS.bodySemi }}>Cancel</Text>
             </Pressable>
             <Pressable
               onPress={() => {
@@ -215,7 +249,7 @@ export function TimePickerModal({
               }}
               style={[styles.closeBtn, { flex: 1, backgroundColor: palette.primary }]}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Set Time</Text>
+              <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold }}>SET TIME</Text>
             </Pressable>
           </View>
         </View>
@@ -227,7 +261,7 @@ export function TimePickerModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: 'rgba(8,8,8,0.82)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
@@ -235,24 +269,24 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 360,
-    borderRadius: 20,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 18,
     gap: 12,
   },
-  title: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
+  title: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold, textAlign: 'center', letterSpacing: 0.6 },
   quickRow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  quickChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999 },
+  quickChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: CYBER_RADII.control },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrowBtn: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  arrowBtn: { width: 34, height: 34, borderRadius: CYBER_RADII.control, alignItems: 'center', justifyContent: 'center' },
   weekRow: { flexDirection: 'row' },
-  weekCell: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700' },
+  weekCell: { flex: 1, textAlign: 'center', fontSize: 11, fontFamily: CYBER_FONTS.heading },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   dayCell: { width: '14.285%', height: 36, alignItems: 'center', justifyContent: 'center' },
-  closeBtn: { paddingVertical: 11, borderRadius: 12, alignItems: 'center' },
-  subLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
+  closeBtn: { paddingVertical: 11, borderRadius: CYBER_RADII.control, alignItems: 'center' },
+  subLabel: { fontSize: 11, fontFamily: CYBER_FONTS.heading, textTransform: 'uppercase' },
   chipRow: { gap: 6, paddingVertical: 2 },
-  timeChip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10 },
+  timeChip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: CYBER_RADII.control },
   minGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  minChip: { width: '22.5%', paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
+  minChip: { width: '22.5%', paddingVertical: 9, borderRadius: CYBER_RADII.control, alignItems: 'center' },
 });

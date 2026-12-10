@@ -1,12 +1,26 @@
 import * as Notifications from 'expo-notifications';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import {
+  Orbitron_600SemiBold,
+  Orbitron_700Bold,
+  Orbitron_800ExtraBold,
+} from '@expo-google-fonts/orbitron';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ScanlineOverlay } from '@/components/CyberHud';
 import { LockScreen } from '@/components/LockScreen';
+import { CYBER_FONTS } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import {
   ACTION_DISMISS,
@@ -26,6 +40,15 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export default function RootLayout() {
   const palette = usePalette();
   const router = useRouter();
+  const [fontsLoaded, fontError] = useFonts({
+    Orbitron_600SemiBold,
+    Orbitron_700Bold,
+    Orbitron_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
   const isInitialized = useFinanceStore((s) => s.isInitialized);
   const isLocked = useFinanceStore((s) => s.isLocked);
   const smsEnabled = useFinanceStore((s) => s.smsSettings.enabled);
@@ -40,10 +63,14 @@ export default function RootLayout() {
   const handledResponseIds = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    initializeApp().finally(() => {
-      SplashScreen.hideAsync().catch(() => {});
-    });
+    initializeApp();
   }, [initializeApp]);
+
+  useEffect(() => {
+    if (isInitialized && (fontsLoaded || fontError)) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [isInitialized, fontsLoaded, fontError]);
 
   useEffect(() => {
     if (!isInitialized || !smsEnabled) return;
@@ -165,7 +192,7 @@ export default function RootLayout() {
           },
         };
 
-  if (!isInitialized) {
+  if (!isInitialized || (!fontsLoaded && !fontError)) {
     return (
       <View
         style={{
@@ -181,7 +208,7 @@ export default function RootLayout() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
       <ThemeProvider value={navTheme}>
         <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
         {isLocked ? (
@@ -189,8 +216,13 @@ export default function RootLayout() {
         ) : (
           <Stack
             screenOptions={{
-              headerStyle: { backgroundColor: palette.surface },
-              headerTintColor: palette.text,
+              headerStyle: { backgroundColor: palette.background },
+              headerTintColor: palette.primary,
+              headerTitleStyle: {
+                fontFamily: CYBER_FONTS.heading,
+                fontSize: 15,
+                color: palette.text,
+              },
               headerShadowVisible: false,
               contentStyle: { backgroundColor: palette.background },
             }}
@@ -207,6 +239,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: 'Security, Theme & Status' }} />
           </Stack>
         )}
+        <ScanlineOverlay palette={palette} />
       </ThemeProvider>
     </GestureHandlerRootView>
   );

@@ -15,7 +15,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ManualSmsImportModal } from '@/components/ManualSmsImportModal';
-import { CURRENCY_OPTIONS } from '@/constants/financeTheme';
+import {
+  CURRENCY_OPTIONS,
+  CYBER_FONTS,
+  CYBER_RADII,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { authenticateWithBiometrics } from '@/services/security';
 import { useFinanceStore } from '@/store/useFinanceStore';
@@ -229,7 +233,7 @@ export default function SettingsScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: active ? '#FFFFFF' : palette.text, fontWeight: '700', fontSize: 13 }}>
+                  <Text style={{ color: active ? palette.primaryText : palette.text, fontFamily: active ? CYBER_FONTS.headingBold : CYBER_FONTS.bodyBold, fontSize: 12 }}>
                     {mode.toUpperCase()}
                   </Text>
                 </Pressable>
@@ -253,7 +257,7 @@ export default function SettingsScreen() {
                     { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                   ]}
                 >
-                  <Text style={{ color: active ? '#FFFFFF' : palette.text, fontWeight: '700', fontSize: 12 }}>
+                  <Text style={{ color: active ? palette.primaryText : palette.text, fontFamily: active ? CYBER_FONTS.headingBold : CYBER_FONTS.bodyBold, fontSize: 12 }}>
                     {c.label}
                   </Text>
                 </Pressable>
@@ -272,7 +276,12 @@ export default function SettingsScreen() {
                 SHA-256 salted hash stored locally
               </Text>
             </View>
-            <Switch value={settings.pinEnabled} onValueChange={handleTogglePin} />
+            <Switch
+              value={settings.pinEnabled}
+              onValueChange={handleTogglePin}
+              trackColor={{ false: palette.border, true: palette.primary }}
+              thumbColor={palette.text}
+            />
           </View>
 
           <View style={styles.switchRow}>
@@ -290,6 +299,8 @@ export default function SettingsScreen() {
               value={settings.biometricEnabled}
               onValueChange={handleToggleBiometric}
               disabled={!settings.pinEnabled}
+              trackColor={{ false: palette.border, true: palette.primary }}
+              thumbColor={palette.text}
             />
           </View>
         </View>
@@ -311,7 +322,12 @@ export default function SettingsScreen() {
                   : 'Automatic SMS requires Dev Build/APK • Manual import works now'}
               </Text>
             </View>
-            <Switch value={smsSettings.enabled} onValueChange={handleToggleSmsDetection} />
+            <Switch
+              value={smsSettings.enabled}
+              onValueChange={handleToggleSmsDetection}
+              trackColor={{ false: palette.border, true: palette.primary }}
+              thumbColor={palette.text}
+            />
           </View>
 
           <View style={[styles.smsStatusBox, { backgroundColor: palette.surfaceMuted }]}>
@@ -372,8 +388,8 @@ export default function SettingsScreen() {
                 >
                   <Text
                     style={{
-                      color: active ? '#FFFFFF' : palette.text,
-                      fontWeight: '700',
+                      color: active ? palette.primaryText : palette.text,
+                      fontFamily: active ? CYBER_FONTS.bodyBold : CYBER_FONTS.bodySemi,
                       fontSize: 12,
                     }}
                   >
@@ -428,8 +444,8 @@ export default function SettingsScreen() {
               onPress={() => setManualSmsOpen(true)}
               style={[styles.choiceBtn, { backgroundColor: palette.primary }]}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>
-                Import SMS Manually
+              <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 11 }}>
+                IMPORT SMS MANUALLY
               </Text>
             </Pressable>
             {smsSettings.enabled && smsPermissionStatus.readSmsGranted && (
@@ -607,8 +623,8 @@ export default function SettingsScreen() {
               onPress={handleConfirmEnableSms}
               style={[styles.choiceBtn, { backgroundColor: palette.primary, paddingVertical: 15 }]}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15 }}>
-                Grant Permission & Enable
+              <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 14 }}>
+                GRANT PERMISSION & ENABLE
               </Text>
             </Pressable>
           </ScrollView>
@@ -643,7 +659,9 @@ export default function SettingsScreen() {
                 onPress={handleSavePin}
                 style={[styles.dialogBtn, { backgroundColor: palette.primary }]}
               >
-                <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Enable PIN</Text>
+                <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold }}>
+                  ENABLE PIN
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -656,32 +674,32 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 14 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 12 },
-  sectionTitle: { fontSize: 15, fontWeight: '800' },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 16, gap: 12 },
+  sectionTitle: { fontSize: 14, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.5 },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choiceBtn: { flex: 1, minWidth: 96, alignItems: 'center', paddingVertical: 11, borderRadius: 12 },
-  currencyChip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 11 },
+  choiceBtn: { flex: 1, minWidth: 96, alignItems: 'center', paddingVertical: 11, borderRadius: CYBER_RADII.control },
+  currencyChip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: CYBER_RADII.control },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   capRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingTop: 10, borderTopWidth: 1 },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(8,8,8,0.82)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  pinDialog: { width: '100%', maxWidth: 340, borderRadius: 20, borderWidth: 1, padding: 20, gap: 12 },
+  pinDialog: { width: '100%', maxWidth: 340, borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 20, gap: 12 },
   pinField: {
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     padding: 14,
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: CYBER_FONTS.headingBold,
     textAlign: 'center',
     letterSpacing: 12,
   },
-  dialogBtn: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 12 },
-  smsStatusBox: { borderRadius: 12, padding: 12, gap: 4 },
-  privacyBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderRadius: 12 },
+  dialogBtn: { flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: CYBER_RADII.control },
+  smsStatusBox: { borderRadius: CYBER_RADII.control, padding: 12, gap: 4 },
+  privacyBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 11, borderRadius: CYBER_RADII.card, borderWidth: 1, borderColor: 'rgba(57,255,20,0.35)' },
   consentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -695,7 +713,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 12,
     paddingVertical: 11,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1.5,
   },
 });

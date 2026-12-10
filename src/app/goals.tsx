@@ -3,6 +3,11 @@ import React, { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { SavingsGoal } from '@/types/finance';
@@ -40,7 +45,7 @@ export default function GoalsScreen() {
       savedAmount: isNaN(saved) ? 0 : saved,
       deadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : '2027-06-01',
       icon: 'trophy',
-      color: '#10B981',
+      color: '#39FF14',
       accountId: accounts[0]?.id || null,
     });
     setCreateOpen(false);
@@ -67,6 +72,7 @@ export default function GoalsScreen() {
         {goals.map((g) => {
           const pct = Math.min(100, Math.round((g.savedAmount / Math.max(1, g.targetAmount)) * 100));
           const rem = Math.max(0, g.targetAmount - g.savedAmount);
+          const goalColor = normalizeCyberColor(g.color, 'income');
           return (
             <View
               key={g.id}
@@ -74,12 +80,25 @@ export default function GoalsScreen() {
             >
               <View style={styles.goalTop}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                  <View style={[styles.iconBox, { backgroundColor: `${g.color}20` }]}>
-                    <Ionicons name={g.icon as any} size={20} color={g.color} />
+                  <View
+                    style={[
+                      styles.iconBox,
+                      {
+                        backgroundColor: goalColor === palette.income ? palette.incomeSoft : palette.surfaceMuted,
+                        borderColor: palette.border,
+                        borderWidth: 1,
+                      },
+                    ]}
+                  >
+                    <Ionicons name={g.icon as any} size={19} color={goalColor} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: palette.text, fontSize: 16, fontWeight: '800' }}>{g.name}</Text>
-                    <Text style={{ color: palette.textMuted, fontSize: 12 }}>Target date: {g.deadline}</Text>
+                    <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
+                      {g.name}
+                    </Text>
+                    <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
+                      Target date: {g.deadline}
+                    </Text>
                   </View>
                 </View>
                 <Pressable
@@ -90,24 +109,24 @@ export default function GoalsScreen() {
                     ])
                   }
                 >
-                  <Ionicons name="trash-outline" size={18} color={palette.textMuted} />
+                  <Ionicons name="trash-outline" size={18} color={palette.expense} />
                 </Pressable>
               </View>
 
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700' }}>
+                <Text style={{ color: palette.text, fontSize: 13.5, fontFamily: CYBER_FONTS.bodyBold }}>
                   {formatCurrency(g.savedAmount, currencySymbol)} /{' '}
                   {formatCurrency(g.targetAmount, currencySymbol)}
                 </Text>
-                <Text style={{ color: g.color, fontSize: 14, fontWeight: '900' }}>{pct}%</Text>
+                <Text style={{ color: goalColor, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>{pct}%</Text>
               </View>
 
               <View style={[styles.track, { backgroundColor: palette.surfaceMuted }]}>
-                <View style={[styles.fill, { width: `${pct}%`, backgroundColor: g.color }]} />
+                <View style={[styles.fill, { width: `${pct}%`, backgroundColor: goalColor }]} />
               </View>
 
               <View style={styles.goalFooter}>
-                <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+                <Text style={{ color: palette.textSecondary, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
                   {rem === 0 ? 'Goal achieved!' : `${formatCurrency(rem, currencySymbol)} remaining`}
                 </Text>
                 <Pressable
@@ -116,11 +135,14 @@ export default function GoalsScreen() {
                     setContribAmount('');
                     setContribAccountId(accounts[0]?.id || '');
                   }}
-                  style={[styles.contribBtn, { backgroundColor: palette.primarySoft }]}
+                  style={[
+                    styles.contribBtn,
+                    { backgroundColor: palette.primarySoft, borderColor: palette.primary, borderWidth: 1 },
+                  ]}
                 >
                   <Ionicons name="add" size={15} color={palette.primary} />
-                  <Text style={{ color: palette.primary, fontSize: 12, fontWeight: '800' }}>
-                    Add Funds
+                  <Text style={{ color: palette.primary, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
+                    ADD FUNDS
                   </Text>
                 </Pressable>
               </View>
@@ -129,8 +151,10 @@ export default function GoalsScreen() {
         })}
 
         <Pressable onPress={() => setCreateOpen(true)} style={[styles.addBtn, { backgroundColor: palette.primary }]}>
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>Create Savings Goal</Text>
+          <Ionicons name="add" size={20} color={palette.primaryText} />
+          <Text style={{ color: palette.primaryText, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>
+            CREATE SAVINGS GOAL
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -218,7 +242,7 @@ export default function GoalsScreen() {
                     { backgroundColor: contribAccountId === '' ? palette.primary : palette.surfaceMuted },
                   ]}
                 >
-                  <Text style={{ color: contribAccountId === '' ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                  <Text style={{ color: contribAccountId === '' ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                     Track Only
                   </Text>
                 </Pressable>
@@ -231,7 +255,7 @@ export default function GoalsScreen() {
                       { backgroundColor: contribAccountId === a.id ? palette.primary : palette.surfaceMuted },
                     ]}
                   >
-                    <Text style={{ color: contribAccountId === a.id ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                    <Text style={{ color: contribAccountId === a.id ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                       {a.name}
                     </Text>
                   </Pressable>
@@ -248,16 +272,16 @@ export default function GoalsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 14 },
-  goalCard: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 10 },
+  goalCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 16, gap: 10 },
   goalTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  iconBox: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 10, borderRadius: 5, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 5 },
+  iconBox: { width: 40, height: 40, borderRadius: CYBER_RADII.control, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 8, borderRadius: CYBER_RADII.sharp, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: CYBER_RADII.sharp },
   goalFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  contribBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 15, borderRadius: 16 },
+  contribBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: CYBER_RADII.control },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: CYBER_RADII.control },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1 },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15 },
-  accChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, fontFamily: CYBER_FONTS.body },
+  accChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: CYBER_RADII.control },
 });

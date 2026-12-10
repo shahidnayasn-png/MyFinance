@@ -2,7 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FinancePalette } from '@/constants/financeTheme';
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  FinancePalette,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { Account, Category, Transaction } from '@/types/finance';
 import { formatCurrency, formatShortDate } from '@/utils/format';
 
@@ -37,11 +42,20 @@ export function TransactionRow({
 
   const prefix = isIncome || isRefund ? '+' : isTransfer ? '' : '-';
   const iconName = (category?.icon || (isTransfer ? 'swap-horizontal' : 'cash')) as any;
-  const badgeColor = category?.color || palette.primary;
+  const badgeColor = normalizeCyberColor(
+    category?.color,
+    isTransfer ? 'transfer' : isIncome || isRefund ? 'income' : 'expense'
+  );
+  const iconColor =
+    badgeColor === '#FFFFFF' && palette.mode === 'light'
+      ? '#080808'
+      : badgeColor === '#080808' && palette.mode === 'dark'
+      ? '#FFFFFF'
+      : badgeColor;
 
   const subtitle = isTransfer
-    ? `${account?.name || 'Account'} → ${toAccount?.name || 'Account'} • ${formatShortDate(transaction.date)}`
-    : `${isRefund ? 'Refund • ' : ''}${category?.name || 'Other'} • ${account?.name || 'Account'} • ${formatShortDate(transaction.date)}`;
+    ? `${account?.name || 'Account'} -> ${toAccount?.name || 'Account'} • ${formatShortDate(transaction.date)}`
+    : `${isRefund ? 'REFUND • ' : ''}${category?.name || 'Other'} • ${account?.name || 'Account'} • ${formatShortDate(transaction.date)}`;
 
   return (
     <Pressable
@@ -55,8 +69,26 @@ export function TransactionRow({
         },
       ]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: `${badgeColor}20` }]}>
-        <Ionicons name={iconName} size={20} color={badgeColor} />
+      <View
+        style={[
+          styles.iconWrap,
+          {
+            backgroundColor:
+              iconColor === palette.income
+                ? palette.incomeSoft
+                : iconColor === palette.expense
+                ? palette.expenseSoft
+                : palette.surfaceMuted,
+            borderColor:
+              iconColor === palette.income
+                ? 'rgba(57, 255, 20, 0.35)'
+                : iconColor === palette.expense
+                ? 'rgba(255, 49, 49, 0.35)'
+                : palette.border,
+          },
+        ]}
+      >
+        <Ionicons name={iconName} size={18} color={iconColor} />
       </View>
 
       <View style={styles.info}>
@@ -85,16 +117,17 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     gap: 12,
   },
   iconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
+    width: 40,
+    height: 40,
+    borderRadius: CYBER_RADII.control,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -108,15 +141,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   title: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 14,
+    fontFamily: CYBER_FONTS.bodySemi,
     flexShrink: 1,
   },
   sub: {
-    fontSize: 12,
+    fontSize: 11.5,
+    fontFamily: CYBER_FONTS.body,
   },
   amount: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 13.5,
+    fontFamily: CYBER_FONTS.heading,
+    letterSpacing: 0.3,
   },
 });

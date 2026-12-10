@@ -17,6 +17,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DatePickerModal, TimePickerModal } from '@/components/DateTimePickerModal';
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import {
   BILL_TEMPLATES,
@@ -318,11 +323,18 @@ export function ReminderFormModal({
             <Text style={{ color: palette.textSecondary, fontSize: 15, fontWeight: '600' }}>Cancel</Text>
           </Pressable>
           <Text style={[styles.headerTitle, { color: palette.text }]}>
-            {editingReminder ? 'Edit Reminder' : 'New Smart Reminder'}
+            {editingReminder ? 'EDIT REMINDER' : 'NEW REMINDER'}
           </Text>
           <Pressable onPress={handleSave} style={styles.headerBtn}>
-            <Text style={{ color: palette.primary, fontSize: 15, fontWeight: '800', textAlign: 'right' }}>
-              Save
+            <Text
+              style={{
+                color: palette.primary,
+                fontSize: 14,
+                fontFamily: CYBER_FONTS.headingBold,
+                textAlign: 'right',
+              }}
+            >
+              SAVE
             </Text>
           </Pressable>
         </View>
@@ -359,7 +371,9 @@ export function ReminderFormModal({
                   onPress={() => handleVoiceParse()}
                   style={[styles.parseBtn, { backgroundColor: palette.primary }]}
                 >
-                  <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>Fill</Text>
+                  <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 12 }}>
+                    FILL
+                  </Text>
                 </Pressable>
               </View>
               {voiceFeedback ? (
@@ -474,7 +488,7 @@ export function ReminderFormModal({
                         { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                       ]}
                     >
-                      <Text style={{ color: active ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: active ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                         {opt.label}
                       </Text>
                     </Pressable>
@@ -515,7 +529,7 @@ export function ReminderFormModal({
                           { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                         ]}
                       >
-                        <Text style={{ color: active ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                        <Text style={{ color: active ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                           {w.label}
                         </Text>
                       </Pressable>
@@ -534,6 +548,8 @@ export function ReminderFormModal({
                 <Switch
                   value={kind === 'bill'}
                   onValueChange={(v) => setKind(v ? 'bill' : 'custom')}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
                 />
               </View>
               {kind === 'bill' && (
@@ -575,7 +591,9 @@ export function ReminderFormModal({
                 {(['low', 'medium', 'high'] as ReminderPriority[]).map((p) => {
                   const active = priority === p;
                   const activeBg =
-                    p === 'high' ? palette.expense : p === 'medium' ? palette.warning : palette.income;
+                    p === 'high' ? palette.expense : p === 'medium' ? palette.transfer : palette.income;
+                  const activeTxt =
+                    p === 'high' ? '#FFFFFF' : p === 'medium' ? palette.background : palette.primaryText;
                   return (
                     <Pressable
                       key={p}
@@ -585,7 +603,7 @@ export function ReminderFormModal({
                         { backgroundColor: active ? activeBg : palette.surfaceMuted },
                       ]}
                     >
-                      <Text style={{ color: active ? '#FFF' : palette.text, fontWeight: '800', fontSize: 12 }}>
+                      <Text style={{ color: active ? activeTxt : palette.text, fontFamily: CYBER_FONTS.headingBold, fontSize: 11 }}>
                         {p.toUpperCase()}
                       </Text>
                     </Pressable>
@@ -608,7 +626,7 @@ export function ReminderFormModal({
                         { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                       ]}
                     >
-                      <Text style={{ color: active ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: active ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                         {s.label}
                       </Text>
                     </Pressable>
@@ -631,7 +649,7 @@ export function ReminderFormModal({
                         { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                       ]}
                     >
-                      <Text style={{ color: active ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: active ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                         {tag}
                       </Text>
                     </Pressable>
@@ -645,6 +663,7 @@ export function ReminderFormModal({
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tplRow}>
                 {categories.map((c) => {
                   const active = categoryId === c.id;
+                  const catColor = normalizeCyberColor(c.color, c.type === 'income' ? 'income' : 'expense');
                   return (
                     <Pressable
                       key={c.id}
@@ -652,13 +671,13 @@ export function ReminderFormModal({
                       style={[
                         styles.tplChip,
                         {
-                          backgroundColor: active ? `${c.color}24` : palette.surfaceMuted,
-                          borderColor: active ? c.color : 'transparent',
+                          backgroundColor: active ? `${catColor}24` : palette.surfaceMuted,
+                          borderColor: active ? catColor : 'transparent',
                           borderWidth: 1.5,
                         },
                       ]}
                     >
-                      <Ionicons name={c.icon as any} size={14} color={c.color} />
+                      <Ionicons name={c.icon as any} size={14} color={catColor} />
                       <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>
                         {c.name}
                       </Text>
@@ -682,7 +701,7 @@ export function ReminderFormModal({
                         { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                       ]}
                     >
-                      <Text style={{ color: active ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: active ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                         {lr.label}
                       </Text>
                     </Pressable>
@@ -691,10 +710,15 @@ export function ReminderFormModal({
               </View>
 
               <View style={[styles.switchRow, { marginTop: 14 }]}>
-                <Text style={{ color: palette.text, fontSize: 14, fontWeight: '700', flex: 1 }}>
+                <Text style={{ color: palette.text, fontSize: 14, fontFamily: CYBER_FONTS.bodyBold, flex: 1 }}>
                   Reminder Enabled
                 </Text>
-                <Switch value={enabled} onValueChange={setEnabled} />
+                <Switch
+                  value={enabled}
+                  onValueChange={setEnabled}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
+                />
               </View>
             </View>
 
@@ -730,29 +754,29 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   headerBtn: { minWidth: 56 },
-  headerTitle: { fontSize: 17, fontWeight: '800' },
+  headerTitle: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.6 },
   scroll: { padding: 16, gap: 12 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionLabel: { fontSize: 14, fontWeight: '800' },
-  fieldLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  sectionLabel: { fontSize: 13, fontFamily: CYBER_FONTS.heading, letterSpacing: 0.4 },
+  fieldLabel: { fontSize: 11, fontFamily: CYBER_FONTS.heading, textTransform: 'uppercase', letterSpacing: 0.4 },
   micBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: CYBER_RADII.control,
   },
   voiceRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14 },
-  parseBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: CYBER_FONTS.body },
+  parseBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: CYBER_RADII.control },
   feedbackBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     padding: 10,
-    borderRadius: 10,
+    borderRadius: CYBER_RADII.control,
   },
   tplRow: { gap: 8, paddingVertical: 2 },
   tplChip: {
@@ -761,7 +785,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   twoCol: { flexDirection: 'row', gap: 8 },
   pickerBtn: {
@@ -771,7 +795,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: {
@@ -780,18 +804,18 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
   },
   intervalRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   intervalInput: {
     width: 60,
-    borderRadius: 10,
+    borderRadius: CYBER_RADII.control,
     paddingVertical: 8,
     textAlign: 'center',
-    fontWeight: '800',
+    fontFamily: CYBER_FONTS.headingBold,
     fontSize: 14,
   },
-  dayPill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10 },
+  dayPill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: CYBER_RADII.control },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  prioBtn: { flex: 1, paddingVertical: 10, borderRadius: 11, alignItems: 'center' },
+  prioBtn: { flex: 1, paddingVertical: 10, borderRadius: CYBER_RADII.control, alignItems: 'center' },
 });

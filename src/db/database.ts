@@ -139,7 +139,7 @@ export async function insertDemoDataset(db: SQLite.SQLiteDatabase) {
         type: 'bank',
         balance: 68450,
         currency: '₹',
-        color: '#2563EB',
+        color: '#FFFFFF',
         icon: 'business',
         isDefault: true,
         createdAt: nowIso,
@@ -150,7 +150,7 @@ export async function insertDemoDataset(db: SQLite.SQLiteDatabase) {
         type: 'cash',
         balance: 4850,
         currency: '₹',
-        color: '#059669',
+        color: '#39FF14',
         icon: 'cash',
         isDefault: false,
         createdAt: nowIso,
@@ -161,7 +161,7 @@ export async function insertDemoDataset(db: SQLite.SQLiteDatabase) {
         type: 'credit_card',
         balance: -8420,
         currency: '₹',
-        color: '#DC2626',
+        color: '#FF3131',
         icon: 'card',
         isDefault: false,
         createdAt: nowIso,
@@ -172,7 +172,7 @@ export async function insertDemoDataset(db: SQLite.SQLiteDatabase) {
         type: 'investment',
         balance: 145000,
         currency: '₹',
-        color: '#7C3AED',
+        color: '#39FF14',
         icon: 'shield-checkmark',
         isDefault: false,
         createdAt: nowIso,
@@ -403,7 +403,7 @@ export async function insertDemoDataset(db: SQLite.SQLiteDatabase) {
         savedAmount: 145000,
         deadline: dateDaysAhead(180),
         icon: 'shield-checkmark',
-        color: '#10B981',
+        color: '#39FF14',
         accountId: 'acc_savings',
         createdAt: nowIso,
       },
@@ -414,7 +414,7 @@ export async function insertDemoDataset(db: SQLite.SQLiteDatabase) {
         savedAmount: 36000,
         deadline: dateDaysAhead(95),
         icon: 'laptop',
-        color: '#3B82F6',
+        color: '#FFFFFF',
         accountId: 'acc_bank',
         createdAt: nowIso,
       },
@@ -567,7 +567,7 @@ export async function clearAllDataToBlank() {
     await txn.runAsync(
       `INSERT INTO accounts (id, name, type, balance, currency, color, icon, is_default, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ['acc_cash_default', 'Cash Wallet', 'cash', 0, '₹', '#059669', 'cash', 1, nowIso]
+      ['acc_cash_default', 'Cash Wallet', 'cash', 0, '₹', '#39FF14', 'cash', 1, nowIso]
     );
     await setSettingRaw(txn, 'seeded_demo', '0');
   });

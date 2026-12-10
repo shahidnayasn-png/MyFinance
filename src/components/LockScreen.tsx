@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { authenticateWithBiometrics, verifyPinCode } from '@/services/security';
 import { useFinanceStore } from '@/store/useFinanceStore';
@@ -73,12 +74,21 @@ export function LockScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
       <View style={styles.header}>
-        <View style={[styles.shield, { backgroundColor: palette.primarySoft }]}>
-          <Ionicons name="lock-closed" size={30} color={palette.primary} />
+        <View
+          style={[
+            styles.shield,
+            {
+              backgroundColor: palette.primarySoft,
+              borderColor: palette.primary,
+              borderWidth: 1,
+            },
+          ]}
+        >
+          <Ionicons name="lock-closed" size={28} color={palette.primary} />
         </View>
-        <Text style={[styles.title, { color: palette.text }]}>MyFinance Locked</Text>
+        <Text style={[styles.title, { color: palette.text }]}>MYFINANCE VAULT</Text>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-          Enter your 4-digit PIN to access your offline vault
+          ENTER 4-DIGIT ACCESS PIN TO DECRYPT
         </Text>
 
         <View style={styles.dotsRow}>
@@ -115,7 +125,12 @@ export function LockScreen() {
                 onPress={tryBiometric}
                 style={({ pressed }) => [
                   styles.keyBtn,
-                  { backgroundColor: palette.primarySoft, opacity: pressed ? 0.7 : 1 },
+                  {
+                    backgroundColor: palette.primarySoft,
+                    borderColor: palette.primary,
+                    borderWidth: 1,
+                    opacity: pressed ? 0.7 : 1,
+                  },
                 ]}
               >
                 <Ionicons name="finger-print" size={26} color={palette.primary} />
@@ -129,7 +144,12 @@ export function LockScreen() {
                 onPress={handleBackspace}
                 style={({ pressed }) => [
                   styles.keyBtn,
-                  { backgroundColor: palette.surface, opacity: pressed ? 0.7 : 1 },
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.border,
+                    borderWidth: 1,
+                    opacity: pressed ? 0.7 : 1,
+                  },
                 ]}
               >
                 <Ionicons name="backspace-outline" size={24} color={palette.text} />
@@ -172,19 +192,22 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   shield: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
+    width: 64,
+    height: 64,
+    borderRadius: CYBER_RADII.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '800',
+    fontSize: 20,
+    fontFamily: CYBER_FONTS.headingBold,
+    letterSpacing: 1,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 12,
+    fontFamily: CYBER_FONTS.bodyMedium,
+    letterSpacing: 0.6,
     textAlign: 'center',
   },
   dotsRow: {
@@ -195,12 +218,12 @@ const styles = StyleSheet.create({
   dot: {
     width: 16,
     height: 16,
-    borderRadius: 8,
+    borderRadius: CYBER_RADII.sharp,
     borderWidth: 2,
   },
   error: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: CYBER_FONTS.bodySemi,
     marginTop: 4,
   },
   keypad: {
@@ -216,7 +239,7 @@ const styles = StyleSheet.create({
   keyBtn: {
     width: '30%',
     aspectRatio: 1.25,
-    borderRadius: 18,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -225,7 +248,7 @@ const styles = StyleSheet.create({
     aspectRatio: 1.25,
   },
   keyText: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 22,
+    fontFamily: CYBER_FONTS.headingBold,
   },
 });

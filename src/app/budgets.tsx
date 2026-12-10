@@ -3,6 +3,11 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { formatCurrency, formatMonthLabel, getMonthKey, shiftMonthKey } from '@/utils/format';
@@ -90,11 +95,12 @@ export default function BudgetsScreen() {
         <View style={{ gap: 10 }}>
           {monthBudgets.map((b) => {
             const cat = catMap.get(b.categoryId);
+            const catColor = normalizeCyberColor(cat?.color, 'expense');
             const spent = spentMap.get(b.categoryId) || 0;
             const ratio = b.limitAmount > 0 ? spent / b.limitAmount : 0;
             const pct = Math.round(ratio * 100);
             const barColor =
-              ratio >= 1 ? palette.expense : ratio >= b.alertThreshold ? palette.warning : palette.income;
+              ratio >= 1 ? palette.expense : ratio >= b.alertThreshold ? palette.expense : palette.income;
 
             return (
               <Pressable
@@ -114,20 +120,29 @@ export default function BudgetsScreen() {
               >
                 <View style={styles.budgetTop}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={[styles.catIcon, { backgroundColor: `${cat?.color || palette.primary}20` }]}>
-                      <Ionicons name={(cat?.icon || 'pricetag') as any} size={18} color={cat?.color || palette.primary} />
+                    <View
+                      style={[
+                        styles.catIcon,
+                        {
+                          backgroundColor: catColor === palette.income ? palette.incomeSoft : palette.expenseSoft,
+                          borderColor: palette.border,
+                          borderWidth: 1,
+                        },
+                      ]}
+                    >
+                      <Ionicons name={(cat?.icon || 'pricetag') as any} size={17} color={catColor} />
                     </View>
                     <View>
-                      <Text style={{ color: palette.text, fontSize: 15, fontWeight: '800' }}>
+                      <Text style={{ color: palette.text, fontSize: 14.5, fontFamily: CYBER_FONTS.bodyBold }}>
                         {cat?.name || 'Category'}
                       </Text>
-                      <Text style={{ color: palette.textMuted, fontSize: 12 }}>
+                      <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
                         {formatCurrency(spent, currencySymbol)} spent of{' '}
                         {formatCurrency(b.limitAmount, currencySymbol)}
                       </Text>
                     </View>
                   </View>
-                  <Text style={{ color: barColor, fontSize: 14, fontWeight: '900' }}>{pct}%</Text>
+                  <Text style={{ color: barColor, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>{pct}%</Text>
                 </View>
 
                 <View style={[styles.track, { backgroundColor: palette.surfaceMuted }]}>
@@ -156,8 +171,10 @@ export default function BudgetsScreen() {
           }}
           style={[styles.addBtn, { backgroundColor: palette.primary }]}
         >
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>Set Category Budget</Text>
+          <Ionicons name="add" size={20} color={palette.primaryText} />
+          <Text style={{ color: palette.primaryText, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>
+            SET CATEGORY BUDGET
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -188,6 +205,7 @@ export default function BudgetsScreen() {
               <View style={styles.catGrid}>
                 {expenseCategories.map((c) => {
                   const active = selectedCatId === c.id;
+                  const catColor = normalizeCyberColor(c.color, 'expense');
                   return (
                     <Pressable
                       key={c.id}
@@ -195,14 +213,16 @@ export default function BudgetsScreen() {
                       style={[
                         styles.catChip,
                         {
-                          backgroundColor: active ? `${c.color}22` : palette.surfaceMuted,
-                          borderColor: active ? c.color : 'transparent',
-                          borderWidth: 1.5,
+                          backgroundColor: active ? `${catColor}22` : palette.surfaceMuted,
+                          borderColor: active ? catColor : palette.border,
+                          borderWidth: active ? 1.5 : 1,
                         },
                       ]}
                     >
-                      <Ionicons name={c.icon as any} size={15} color={c.color} />
-                      <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>{c.name}</Text>
+                      <Ionicons name={c.icon as any} size={15} color={catColor} />
+                      <Text style={{ color: palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
+                        {c.name}
+                      </Text>
                     </Pressable>
                   );
                 })}
@@ -222,24 +242,24 @@ const styles = StyleSheet.create({
   monthArrow: {
     width: 36,
     height: 36,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  summaryCard: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 6 },
-  budgetCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  summaryCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 16, gap: 6 },
+  budgetCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   budgetTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  catIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  track: { height: 9, borderRadius: 5, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 5 },
+  catIcon: { width: 38, height: 38, borderRadius: CYBER_RADII.control, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 8, borderRadius: CYBER_RADII.sharp, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: CYBER_RADII.sharp },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 15,
-    borderRadius: 16,
+    paddingVertical: 14,
+    borderRadius: CYBER_RADII.control,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -248,8 +268,8 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 1,
   },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 16 },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, fontFamily: CYBER_FONTS.body },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   catChip: {
     flexDirection: 'row',
@@ -257,6 +277,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 8,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
   },
 });

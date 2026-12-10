@@ -4,6 +4,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { formatCurrency } from '@/utils/format';
@@ -34,28 +35,28 @@ export default function PlanningHubScreen() {
       title: 'Accounts & Wallets',
       subtitle: `${accounts.length} active accounts`,
       icon: 'wallet',
-      color: '#2563EB',
+      color: palette.transfer,
       route: '/accounts' as const,
     },
     {
       title: 'Monthly Budgets',
       subtitle: `${budgets.length} category limits configured`,
       icon: 'pie-chart',
-      color: '#059669',
+      color: palette.income,
       route: '/budgets' as const,
     },
     {
       title: 'Savings Goals',
       subtitle: `${goals.length} active targets`,
       icon: 'trophy',
-      color: '#D97706',
+      color: palette.income,
       route: '/goals' as const,
     },
     {
       title: 'Recurring & Bills',
       subtitle: `${recurringRules.filter((r) => r.isActive).length} active rules`,
       icon: 'repeat',
-      color: '#7C3AED',
+      color: palette.transfer,
       route: '/recurring' as const,
     },
     {
@@ -65,21 +66,21 @@ export default function PlanningHubScreen() {
           ? `${activeLoans.length} active • ${formatCurrency(totalDebt, settings.currencySymbol, true)} left`
           : 'No active loans',
       icon: 'card',
-      color: '#DC2626',
+      color: palette.expense,
       route: '/loans' as const,
     },
     {
       title: 'Export, Backup & Restore',
       subtitle: 'PDF statement, CSV export & JSON backup',
       icon: 'cloud-download',
-      color: '#0EA5E9',
+      color: palette.transfer,
       route: '/export' as const,
     },
     {
       title: 'Notification Center & Reminders',
       subtitle: `${activeRemindersCount} active reminders • ${unreadAlertsCount} unread alerts`,
       icon: 'notifications',
-      color: '#EC4899',
+      color: palette.expense,
       route: '/notifications' as const,
     },
     {
@@ -91,14 +92,14 @@ export default function PlanningHubScreen() {
           ? 'Smart Bank SMS Detection active'
           : 'Review detected or manually imported bank SMS',
       icon: 'chatbox-ellipses',
-      color: '#F59E0B',
+      color: detectedTransactions.length > 0 ? palette.expense : palette.income,
       route: '/detected-transactions' as const,
     },
     {
       title: 'Security, Theme & Expo Go',
       subtitle: `Theme: ${settings.themeMode} • PIN: ${settings.pinEnabled ? 'On' : 'Off'}`,
       icon: 'shield-checkmark',
-      color: '#10B981',
+      color: palette.income,
       route: '/settings' as const,
     },
   ];
@@ -106,8 +107,8 @@ export default function PlanningHubScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.screenTitle, { color: palette.text }]}>Planning & Tools</Text>
-        <Text style={{ color: palette.textMuted, fontSize: 13 }}>
+        <Text style={[styles.screenTitle, { color: palette.text }]}>PLANNING & SYSTEM</Text>
+        <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
           All data is stored locally in SQLite and works offline.
         </Text>
 
@@ -125,8 +126,22 @@ export default function PlanningHubScreen() {
                 },
               ]}
             >
-              <View style={[styles.iconBox, { backgroundColor: `${item.color}1E` }]}>
-                <Ionicons name={item.icon as any} size={22} color={item.color} />
+              <View
+                style={[
+                  styles.iconBox,
+                  {
+                    backgroundColor:
+                      item.color === palette.income
+                        ? palette.incomeSoft
+                        : item.color === palette.expense
+                        ? palette.expenseSoft
+                        : palette.surfaceMuted,
+                    borderColor: palette.border,
+                    borderWidth: 1,
+                  },
+                ]}
+              >
+                <Ionicons name={item.icon as any} size={20} color={item.color} />
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[styles.rowTitle, { color: palette.text }]}>{item.title}</Text>
@@ -154,30 +169,32 @@ export default function PlanningHubScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 12 },
-  screenTitle: { fontSize: 24, fontWeight: '900' },
+  screenTitle: { fontSize: 20, fontFamily: CYBER_FONTS.headingExtra, letterSpacing: 1 },
   list: { gap: 10, marginTop: 4 },
   rowCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 14,
-    borderRadius: 18,
+    padding: 13,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
-    gap: 14,
+    gap: 13,
   },
   iconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+    width: 42,
+    height: 42,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { fontSize: 15, fontWeight: '800' },
+  rowTitle: { fontSize: 14, fontFamily: CYBER_FONTS.bodyBold },
   runtimeBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     padding: 13,
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.card,
+    borderWidth: 1,
+    borderColor: 'rgba(57,255,20,0.35)',
     marginTop: 6,
   },
 });

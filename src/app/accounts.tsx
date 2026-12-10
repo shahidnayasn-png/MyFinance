@@ -12,17 +12,22 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import {
+  CYBER_FONTS,
+  CYBER_RADII,
+  normalizeCyberColor,
+} from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { Account, AccountType } from '@/types/finance';
 import { formatCurrency } from '@/utils/format';
 
 const ACCOUNT_TYPES: { type: AccountType; label: string; icon: string; color: string }[] = [
-  { type: 'bank', label: 'Bank', icon: 'business', color: '#2563EB' },
-  { type: 'cash', label: 'Cash', icon: 'cash', color: '#059669' },
-  { type: 'credit_card', label: 'Credit Card', icon: 'card', color: '#DC2626' },
-  { type: 'wallet', label: 'Wallet / UPI', icon: 'wallet', color: '#0EA5E9' },
-  { type: 'investment', label: 'Savings / Vault', icon: 'shield-checkmark', color: '#7C3AED' },
+  { type: 'bank', label: 'Bank', icon: 'business', color: '#FFFFFF' },
+  { type: 'cash', label: 'Cash', icon: 'cash', color: '#39FF14' },
+  { type: 'credit_card', label: 'Credit Card', icon: 'card', color: '#FF3131' },
+  { type: 'wallet', label: 'Wallet / UPI', icon: 'wallet', color: '#FFFFFF' },
+  { type: 'investment', label: 'Savings / Vault', icon: 'shield-checkmark', color: '#39FF14' },
 ];
 
 export default function AccountsScreen() {
@@ -109,56 +114,88 @@ export default function AccountsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={[styles.summaryCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={{ color: palette.textMuted, fontSize: 12, fontWeight: '700' }}>TOTAL NET WORTH</Text>
-          <Text style={{ color: palette.text, fontSize: 28, fontWeight: '900' }}>
+        <View style={[styles.summaryCard, { backgroundColor: palette.surface, borderColor: palette.primary }]}>
+          <Text style={{ color: palette.textMuted, fontSize: 11, fontFamily: CYBER_FONTS.heading, letterSpacing: 0.7 }}>
+            TOTAL NET WORTH
+          </Text>
+          <Text style={{ color: palette.text, fontSize: 26, fontFamily: CYBER_FONTS.headingExtra }}>
             {formatCurrency(netWorth, currencySymbol)}
           </Text>
-          <Text style={{ color: palette.textSecondary, fontSize: 12 }}>
+          <Text style={{ color: palette.textSecondary, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
             Across {accounts.length} account(s)
           </Text>
         </View>
 
         <View style={{ gap: 10 }}>
-          {accounts.map((acc) => (
-            <Pressable
-              key={acc.id}
-              onPress={() => openEdit(acc)}
-              onLongPress={() => handleDelete(acc)}
-              style={[styles.accRow, { backgroundColor: palette.surface, borderColor: palette.border }]}
-            >
-              <View style={[styles.iconWrap, { backgroundColor: `${acc.color}20` }]}>
-                <Ionicons name={acc.icon as any} size={22} color={acc.color} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={{ color: palette.text, fontSize: 15, fontWeight: '800' }}>{acc.name}</Text>
-                  {acc.isDefault && (
-                    <View style={[styles.badge, { backgroundColor: palette.primarySoft }]}>
-                      <Text style={{ color: palette.primary, fontSize: 10, fontWeight: '800' }}>DEFAULT</Text>
-                    </View>
-                  )}
-                </View>
-                <Text style={{ color: palette.textMuted, fontSize: 12 }}>
-                  {acc.type.replace('_', ' ').toUpperCase()} • Tap to edit, hold to delete
-                </Text>
-              </View>
-              <Text
-                style={{
-                  color: acc.balance < 0 ? palette.expense : palette.text,
-                  fontSize: 16,
-                  fontWeight: '800',
-                }}
+          {accounts.map((acc) => {
+            const accColor = normalizeCyberColor(acc.color, acc.balance >= 0 ? 'income' : 'expense');
+            const displayColor =
+              accColor === '#FFFFFF' && palette.mode === 'light' ? '#080808' : accColor;
+            return (
+              <Pressable
+                key={acc.id}
+                onPress={() => openEdit(acc)}
+                onLongPress={() => handleDelete(acc)}
+                style={[styles.accRow, { backgroundColor: palette.surface, borderColor: palette.border }]}
               >
-                {formatCurrency(acc.balance, currencySymbol)}
-              </Text>
-            </Pressable>
-          ))}
+                <View
+                  style={[
+                    styles.iconWrap,
+                    {
+                      backgroundColor:
+                        displayColor === palette.income
+                          ? palette.incomeSoft
+                          : displayColor === palette.expense
+                          ? palette.expenseSoft
+                          : palette.surfaceMuted,
+                      borderColor: palette.border,
+                      borderWidth: 1,
+                    },
+                  ]}
+                >
+                  <Ionicons name={acc.icon as any} size={20} color={displayColor} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={{ color: palette.text, fontSize: 14.5, fontFamily: CYBER_FONTS.bodyBold }}>
+                      {acc.name}
+                    </Text>
+                    {acc.isDefault && (
+                      <View
+                        style={[
+                          styles.badge,
+                          { backgroundColor: palette.primarySoft, borderColor: palette.primary, borderWidth: 1 },
+                        ]}
+                      >
+                        <Text style={{ color: palette.primary, fontSize: 9.5, fontFamily: CYBER_FONTS.heading }}>
+                          DEFAULT
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={{ color: palette.textMuted, fontSize: 11.5, fontFamily: CYBER_FONTS.body }}>
+                    {acc.type.replace('_', ' ').toUpperCase()} • Tap to edit, hold to delete
+                  </Text>
+                </View>
+                <Text
+                  style={{
+                    color: acc.balance < 0 ? palette.expense : palette.text,
+                    fontSize: 14.5,
+                    fontFamily: CYBER_FONTS.headingBold,
+                  }}
+                >
+                  {formatCurrency(acc.balance, currencySymbol)}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <Pressable onPress={openCreate} style={[styles.addBtn, { backgroundColor: palette.primary }]}>
-          <Ionicons name="add" size={20} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>Add New Account</Text>
+          <Ionicons name="add" size={20} color={palette.primaryText} />
+          <Text style={{ color: palette.primaryText, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>
+            ADD NEW ACCOUNT
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -245,24 +282,24 @@ export default function AccountsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 14 },
-  summaryCard: { borderRadius: 20, borderWidth: 1, padding: 18, gap: 4 },
+  summaryCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 18, gap: 4 },
   accRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     gap: 12,
   },
-  iconWrap: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  iconWrap: { width: 42, height: 42, borderRadius: CYBER_RADII.control, alignItems: 'center', justifyContent: 'center' },
+  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: CYBER_RADII.sharp },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 15,
-    borderRadius: 16,
+    paddingVertical: 14,
+    borderRadius: CYBER_RADII.control,
     marginTop: 6,
   },
   modalHeader: {
@@ -272,9 +309,9 @@ const styles = StyleSheet.create({
     padding: 16,
     borderBottomWidth: 1,
   },
-  formCard: { borderRadius: 18, borderWidth: 1, padding: 16 },
-  label: { fontSize: 12, fontWeight: '700', marginBottom: 6, textTransform: 'uppercase' },
-  input: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15 },
+  formCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 16 },
+  label: { fontSize: 11, fontFamily: CYBER_FONTS.heading, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 11, fontSize: 15, fontFamily: CYBER_FONTS.body },
   typeWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   typeChip: {
     flexDirection: 'row',
@@ -282,6 +319,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
   },
 });

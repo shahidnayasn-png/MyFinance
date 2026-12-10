@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TimePickerModal } from '@/components/DateTimePickerModal';
 import { ReminderFormModal, ReminderFormPrefill } from '@/components/ReminderFormModal';
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import {
   getScheduledReminderCount,
@@ -288,7 +289,12 @@ export default function NotificationsCenterScreen() {
               </Text>
             ) : null}
             {!isFinished && (
-              <Switch value={rem.enabled} onValueChange={() => toggleReminderEnabled(rem.id)} />
+              <Switch
+                value={rem.enabled}
+                onValueChange={() => toggleReminderEnabled(rem.id)}
+                trackColor={{ false: palette.border, true: palette.primary }}
+                thumbColor={palette.text}
+              />
             )}
           </View>
         </View>
@@ -444,9 +450,9 @@ export default function NotificationsCenterScreen() {
           onPress={() => openCreateNew(null, null)}
           style={[styles.createBtn, { backgroundColor: palette.primary }]}
         >
-          <Ionicons name="add-circle" size={22} color="#FFFFFF" />
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800' }}>
-            Create Custom or Bill Reminder
+          <Ionicons name="add-circle" size={20} color={palette.primaryText} />
+          <Text style={{ color: palette.primaryText, fontSize: 13.5, fontFamily: CYBER_FONTS.headingBold }}>
+            CREATE CUSTOM OR BILL REMINDER
           </Text>
         </Pressable>
 
@@ -514,9 +520,9 @@ export default function NotificationsCenterScreen() {
               >
                 <Text
                   style={{
-                    color: active ? '#FFFFFF' : palette.textSecondary,
-                    fontSize: 12,
-                    fontWeight: '800',
+                    color: active ? palette.primaryText : palette.textSecondary,
+                    fontSize: 11.5,
+                    fontFamily: active ? CYBER_FONTS.headingBold : CYBER_FONTS.bodyBold,
                   }}
                 >
                   {t.label}
@@ -676,7 +682,7 @@ export default function NotificationsCenterScreen() {
                     <View style={{ flex: 1, gap: 3 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         {unread && (
-                          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: palette.primary }} />
+                          <View style={{ width: 7, height: 7, borderRadius: 1, backgroundColor: palette.primary }} />
                         )}
                         <Text style={{ color: palette.text, fontSize: 14, fontWeight: '800', flex: 1 }}>
                           {log.title}
@@ -747,16 +753,21 @@ export default function NotificationsCenterScreen() {
                     {String(settings.dailyReminderMinute).padStart(2, '0')}
                   </Text>
                 </View>
-                <Switch value={settings.dailyReminderEnabled} onValueChange={handleToggleDaily} />
+                <Switch
+                  value={settings.dailyReminderEnabled}
+                  onValueChange={handleToggleDaily}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
+                />
               </View>
 
               <Pressable
                 onPress={handleTestNotification}
                 style={[styles.testBtn, { backgroundColor: palette.primary }]}
               >
-                <Ionicons name="paper-plane-outline" size={16} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '800' }}>
-                  Send 2-Second Test Notification
+                <Ionicons name="paper-plane-outline" size={16} color={palette.primaryText} />
+                <Text style={{ color: palette.primaryText, fontSize: 12, fontFamily: CYBER_FONTS.headingBold }}>
+                  SEND 2-SECOND TEST NOTIFICATION
                 </Text>
               </Pressable>
             </View>
@@ -778,6 +789,8 @@ export default function NotificationsCenterScreen() {
                 <Switch
                   value={notificationPrefs.dndEnabled}
                   onValueChange={(v) => updateNotificationPrefs({ dndEnabled: v })}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
                 />
               </View>
 
@@ -794,6 +807,8 @@ export default function NotificationsCenterScreen() {
                 <Switch
                   value={notificationPrefs.quietHoursEnabled}
                   onValueChange={(v) => updateNotificationPrefs({ quietHoursEnabled: v })}
+                  trackColor={{ false: palette.border, true: palette.primary }}
+                  thumbColor={palette.text}
                 />
               </View>
 
@@ -840,7 +855,7 @@ export default function NotificationsCenterScreen() {
                         { backgroundColor: active ? palette.primary : palette.surfaceMuted },
                       ]}
                     >
-                      <Text style={{ color: active ? '#FFF' : palette.text, fontSize: 12, fontWeight: '700' }}>
+                      <Text style={{ color: active ? palette.primaryText : palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
                         {s.label}
                       </Text>
                     </Pressable>
@@ -904,6 +919,8 @@ export default function NotificationsCenterScreen() {
                   <Switch
                     value={Boolean(notificationPrefs[item.key])}
                     onValueChange={(v) => updateNotificationPrefs({ [item.key]: v })}
+                    trackColor={{ false: palette.border, true: palette.primary }}
+                    thumbColor={palette.text}
                   />
                 </View>
               ))}
@@ -996,7 +1013,9 @@ export default function NotificationsCenterScreen() {
                   }}
                   style={[styles.addTagBtn, { backgroundColor: palette.primary }]}
                 >
-                  <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>Add</Text>
+                  <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 12 }}>
+                    ADD
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -1095,11 +1114,11 @@ export default function NotificationsCenterScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   scroll: { padding: 16, gap: 12 },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: 16 },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, borderRadius: CYBER_RADII.card },
   statsRow: { flexDirection: 'row', gap: 8 },
   statBox: {
     flex: 1,
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     paddingVertical: 10,
     alignItems: 'center',
@@ -1111,7 +1130,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.control,
   },
   tplRow: { gap: 8, paddingVertical: 2 },
   tplCard: {
@@ -1120,7 +1139,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 11,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
   },
   sugChip: {
@@ -1129,34 +1148,36 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 11,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: CYBER_RADII.control,
+    borderWidth: 1,
+    borderColor: 'rgba(57,255,20,0.35)',
   },
   tabRow: { gap: 8 },
   tabChip: {
     paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 8,
   },
-  searchInput: { flex: 1, fontSize: 13, paddingVertical: 2 },
-  filterBtn: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: 10 },
-  card: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
-  sectionTitle: { fontSize: 15, fontWeight: '800' },
-  remCard: { borderRadius: 18, borderWidth: 1, padding: 14, gap: 10 },
+  searchInput: { flex: 1, fontSize: 13, fontFamily: CYBER_FONTS.body, paddingVertical: 2 },
+  filterBtn: { paddingHorizontal: 11, paddingVertical: 7, borderRadius: CYBER_RADII.control },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
+  sectionTitle: { fontSize: 14, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.4 },
+  remCard: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 10 },
   remTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999 },
+  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: CYBER_RADII.sharp },
   actionsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  actBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9 },
-  emptyBox: { borderRadius: 18, borderWidth: 1, padding: 26, alignItems: 'center', gap: 8 },
+  actBtn: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: CYBER_RADII.control },
+  emptyBox: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 26, alignItems: 'center', gap: 8 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   testBtn: {
     flexDirection: 'row',
@@ -1164,18 +1185,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 12,
-    borderRadius: 13,
+    borderRadius: CYBER_RADII.control,
   },
-  timeChip: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 11 },
-  numInput: { borderRadius: 11, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14 },
-  addTagBtn: { paddingHorizontal: 14, justifyContent: 'center', borderRadius: 11 },
+  timeChip: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: CYBER_RADII.control },
+  numInput: { borderRadius: CYBER_RADII.control, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, fontFamily: CYBER_FONTS.body },
+  addTagBtn: { paddingHorizontal: 14, justifyContent: 'center', borderRadius: CYBER_RADII.control },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.58)',
+    backgroundColor: 'rgba(8,8,8,0.82)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
   },
-  dialog: { width: '100%', maxWidth: 340, borderRadius: 20, borderWidth: 1, padding: 18, gap: 10 },
-  snoozeOption: { paddingVertical: 12, paddingHorizontal: 14, borderRadius: 12 },
+  dialog: { width: '100%', maxWidth: 340, borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 18, gap: 10 },
+  snoozeOption: { paddingVertical: 12, paddingHorizontal: 14, borderRadius: CYBER_RADII.control },
 });

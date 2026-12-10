@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TransactionModal } from '@/components/TransactionModal';
 import { TransactionRow } from '@/components/TransactionRow';
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { Transaction, TransactionType } from '@/types/finance';
@@ -57,16 +58,26 @@ export default function TransactionsScreen() {
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <View style={styles.headerWrap}>
         <View style={styles.titleRow}>
-          <Text style={[styles.screenTitle, { color: palette.text }]}>History</Text>
+          <Text style={[styles.screenTitle, { color: palette.text }]}>HISTORY</Text>
           <Pressable
             onPress={() => setShowAllMonths((v) => !v)}
             style={[
               styles.allMonthsBtn,
-              { backgroundColor: showAllMonths ? palette.primary : palette.surfaceMuted },
+              {
+                backgroundColor: showAllMonths ? palette.primary : palette.surfaceMuted,
+                borderColor: showAllMonths ? palette.primary : palette.border,
+                borderWidth: 1,
+              },
             ]}
           >
-            <Text style={{ color: showAllMonths ? '#FFF' : palette.textSecondary, fontSize: 12, fontWeight: '700' }}>
-              {showAllMonths ? 'All Dates' : 'By Month'}
+            <Text
+              style={{
+                color: showAllMonths ? palette.primaryText : palette.textSecondary,
+                fontSize: 11,
+                fontFamily: CYBER_FONTS.heading,
+              }}
+            >
+              {showAllMonths ? 'ALL DATES' : 'BY MONTH'}
             </Text>
           </Pressable>
         </View>
@@ -126,12 +137,12 @@ export default function TransactionsScreen() {
               >
                 <Text
                   style={{
-                    color: active ? '#FFFFFF' : palette.textSecondary,
-                    fontSize: 12,
-                    fontWeight: '700',
+                    color: active ? palette.primaryText : palette.textSecondary,
+                    fontSize: 11,
+                    fontFamily: active ? CYBER_FONTS.headingBold : CYBER_FONTS.bodyBold,
                   }}
                 >
-                  {item === 'all' ? 'All' : item.charAt(0).toUpperCase() + item.slice(1)}
+                  {item === 'all' ? 'ALL' : item.toUpperCase()}
                 </Text>
               </Pressable>
             );
@@ -195,9 +206,9 @@ export default function TransactionsScreen() {
           setEditingTxn(null);
           setModalVisible(true);
         }}
-        style={[styles.fab, { backgroundColor: palette.primary }]}
+        style={[styles.fab, { backgroundColor: palette.primary, borderColor: palette.primary }]}
       >
-        <Ionicons name="add" size={28} color="#FFFFFF" />
+        <Ionicons name="add" size={28} color={palette.primaryText} />
       </Pressable>
 
       <TransactionModal
@@ -216,8 +227,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
   headerWrap: { paddingHorizontal: 16, paddingTop: 10, gap: 10 },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  screenTitle: { fontSize: 24, fontWeight: '900' },
-  allMonthsBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999 },
+  screenTitle: { fontSize: 21, fontFamily: CYBER_FONTS.headingExtra, letterSpacing: 1 },
+  allMonthsBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: CYBER_RADII.control },
   monthBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -226,33 +237,33 @@ const styles = StyleSheet.create({
   monthArrow: {
     width: 36,
     height: 36,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthLabel: { fontSize: 15, fontWeight: '800' },
+  monthLabel: { fontSize: 14, fontFamily: CYBER_FONTS.headingBold },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 8,
   },
-  searchInput: { flex: 1, fontSize: 14, paddingVertical: 2 },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: CYBER_FONTS.body, paddingVertical: 2 },
   filterRow: { flexDirection: 'row', gap: 8 },
   filterChip: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
   },
   summaryStrip: {
     flexDirection: 'row',
-    borderRadius: 14,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -260,7 +271,7 @@ const styles = StyleSheet.create({
   summaryCol: { flex: 1, alignItems: 'center', gap: 2 },
   listContent: { padding: 16, paddingBottom: 92 },
   emptyBox: {
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 32,
     alignItems: 'center',
@@ -270,15 +281,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 20,
     bottom: 20,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 52,
+    height: 52,
+    borderRadius: CYBER_RADII.control,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 6,
-    shadowColor: '#000',
-    shadowOpacity: 0.22,
+    shadowColor: '#39FF14',
+    shadowOpacity: 0.35,
     shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 0 },
   },
 });

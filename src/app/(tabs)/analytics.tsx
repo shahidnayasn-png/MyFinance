@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DonutChart, DonutSlice, MonthlyBarChart, TrendLineChart } from '@/components/Charts';
+import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { answerOfflineAssistantQuery, generateOfflineInsights } from '@/services/assistant';
 import { speakTextSafely } from '@/services/voiceEntry';
@@ -150,22 +151,22 @@ export default function AnalyticsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
       <View style={styles.topHeader}>
-        <Text style={[styles.screenTitle, { color: palette.text }]}>Insights & AI</Text>
-        <View style={[styles.segmentWrap, { backgroundColor: palette.surfaceMuted }]}>
+        <Text style={[styles.screenTitle, { color: palette.text }]}>INSIGHTS & AI</Text>
+        <View style={[styles.segmentWrap, { backgroundColor: palette.surfaceMuted, borderColor: palette.border, borderWidth: 1 }]}>
           <Pressable
             onPress={() => setTab('charts')}
             style={[styles.segmentBtn, tab === 'charts' && { backgroundColor: palette.primary }]}
           >
-            <Text style={{ color: tab === 'charts' ? '#FFF' : palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
-              Analytics
+            <Text style={{ color: tab === 'charts' ? palette.primaryText : palette.textSecondary, fontFamily: CYBER_FONTS.heading, fontSize: 12 }}>
+              ANALYTICS
             </Text>
           </Pressable>
           <Pressable
             onPress={() => setTab('assistant')}
             style={[styles.segmentBtn, tab === 'assistant' && { backgroundColor: palette.primary }]}
           >
-            <Text style={{ color: tab === 'assistant' ? '#FFF' : palette.textSecondary, fontWeight: '700', fontSize: 13 }}>
-              Offline AI
+            <Text style={{ color: tab === 'assistant' ? palette.primaryText : palette.textSecondary, fontFamily: CYBER_FONTS.heading, fontSize: 12 }}>
+              OFFLINE AI
             </Text>
           </Pressable>
         </View>
@@ -344,8 +345,9 @@ export default function AnalyticsScreen() {
                 >
                   <Text
                     style={{
-                      color: m.role === 'user' ? '#FFFFFF' : palette.text,
+                      color: m.role === 'user' ? palette.primaryText : palette.text,
                       fontSize: 13,
+                      fontFamily: CYBER_FONTS.body,
                       lineHeight: 19,
                     }}
                   >
@@ -380,7 +382,7 @@ export default function AnalyticsScreen() {
                 onPress={() => sendQuestion()}
                 style={[styles.sendBtn, { backgroundColor: palette.primary }]}
               >
-                <Ionicons name="send" size={16} color="#FFFFFF" />
+                <Ionicons name="send" size={16} color={palette.primaryText} />
               </Pressable>
             </View>
 
@@ -395,68 +397,68 @@ export default function AnalyticsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   topHeader: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, gap: 10 },
-  screenTitle: { fontSize: 24, fontWeight: '900' },
-  segmentWrap: { flexDirection: 'row', borderRadius: 14, padding: 4, gap: 4 },
-  segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: 10, alignItems: 'center' },
+  screenTitle: { fontSize: 20, fontFamily: CYBER_FONTS.headingExtra, letterSpacing: 1 },
+  segmentWrap: { flexDirection: 'row', borderRadius: CYBER_RADII.control, padding: 4, gap: 4 },
+  segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: CYBER_RADII.sharp, alignItems: 'center' },
   scroll: { padding: 16, gap: 14 },
   monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   monthArrow: {
     width: 36,
     height: 36,
-    borderRadius: 11,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthLabel: { fontSize: 15, fontWeight: '800' },
+  monthLabel: { fontSize: 15, fontFamily: CYBER_FONTS.headingBold },
   kpiRow: { flexDirection: 'row', gap: 8 },
   kpiCard: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 12,
     gap: 4,
     alignItems: 'center',
   },
-  card: { borderRadius: 20, borderWidth: 1, padding: 16, gap: 12 },
-  cardTitle: { fontSize: 15, fontWeight: '800' },
+  card: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 16, gap: 12 },
+  cardTitle: { fontSize: 14, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.4 },
   scoreCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: CYBER_RADII.card,
     borderWidth: 1,
     padding: 16,
     gap: 14,
   },
   scoreCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 2,
+    width: 64,
+    height: 64,
+    borderRadius: CYBER_RADII.card,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  subHeading: { fontSize: 16, fontWeight: '800' },
-  insightBox: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 6 },
+  subHeading: { fontSize: 14, fontFamily: CYBER_FONTS.headingBold, letterSpacing: 0.6 },
+  insightBox: { borderRadius: CYBER_RADII.card, borderWidth: 1, padding: 14, gap: 6 },
   insightTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  metricPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  promptChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999 },
-  chatBubble: { maxWidth: '88%', borderRadius: 16, padding: 12 },
+  metricPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: CYBER_RADII.control },
+  promptChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: CYBER_RADII.control, borderWidth: 1, borderColor: 'rgba(57,255,20,0.35)' },
+  chatBubble: { maxWidth: '88%', borderRadius: CYBER_RADII.card, padding: 12 },
   chatInputBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: CYBER_RADII.control,
     borderWidth: 1,
     paddingLeft: 14,
     paddingRight: 6,
     paddingVertical: 6,
     gap: 8,
   },
-  chatInput: { flex: 1, fontSize: 14, paddingVertical: 6 },
+  chatInput: { flex: 1, fontSize: 14, fontFamily: CYBER_FONTS.body, paddingVertical: 6 },
   sendBtn: {
     width: 38,
     height: 38,
-    borderRadius: 12,
+    borderRadius: CYBER_RADII.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
