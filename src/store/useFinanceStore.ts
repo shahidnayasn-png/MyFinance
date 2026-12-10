@@ -24,6 +24,17 @@ import {
   loadAllState,
 } from '@/db/database';
 import {
+  dbClearNotificationHistory,
+  dbDeleteReminder,
+  dbInsertNotificationLogIfNew,
+  dbLoadReminderSystemState,
+  dbMarkAllNotificationLogsRead,
+  dbUpdateNotificationLogStatus,
+  dbUpdateNotificationPreferences,
+  dbUpsertReminder,
+  DEFAULT_NOTIFICATION_PREFS,
+} from '@/db/reminderDatabase';
+import {
   dbCheckTransactionDuplicateForConfirm,
   dbClearSmsProcessingData,
   dbLearnMerchantCategoryRule,
@@ -37,10 +48,20 @@ import { detectRuntimeCapabilities } from '@/services/capabilities';
 import {
   cancelDailyExpenseReminder,
   cancelScheduledById,
+  checkNotificationPermissionStatus,
   configureNotificationsSafely,
+  deliverSmartAlertNotification,
+  ensureNotificationPermissions,
+  reconcileAllSmartNotifications,
   scheduleDailyExpenseReminder,
   scheduleDueDateReminder,
+  setNotificationDndState,
 } from '@/services/notifications';
+import {
+  advanceDateByRepeat,
+  computeSnoozeTargetDate,
+  evaluateFinancialSmartAlerts,
+} from '@/services/reminderEngine';
 import { clearPinCode, savePinCode } from '@/services/security';
 import {
   importBankSmsManually,
@@ -66,11 +87,15 @@ import {
   Loan,
   LoanPayment,
   MerchantCategoryRule,
+  NotificationLogItem,
+  NotificationPreferences,
   RecurringRule,
   RuntimeCapabilities,
   SavingsGoal,
+  SmartReminder,
   SmsDetectionSettings,
   SmsImportPeriod,
+  SnoozePreset,
   ThemeMode,
   Transaction,
 } from '@/types/finance';
@@ -94,6 +119,10 @@ interface FinanceStoreState {
   detectedTransactions: DetectedTransaction[];
   merchantCategoryRules: MerchantCategoryRule[];
   smsPermissionStatus: NativeSmsPermissionStatus;
+  reminders: SmartReminder[];
+  notificationLogs: NotificationLogItem[];
+  notificationPrefs: NotificationPreferences;
+  notificationPermission: { granted: boolean; canAskAgain: boolean; status: string };
 
   initializeApp: () => Promise<void>;
   refreshAll: () => Promise<void>;
@@ -175,6 +204,32 @@ interface FinanceStoreState {
   confirmDetectedTransaction: (id: string) => Promise<{ ok: boolean; error?: string }>;
   ignoreDetectedTransaction: (id: string) => Promise<void>;
   deleteDetectedTransaction: (id: string) => Promise<void>;
+
+  refreshReminderSystem: () => Promise<void>;
+  saveReminder: (
+    input: Omit<SmartReminder, 'id' | 'createdAt' | 'updatedAt' | 'scheduledIds' | 'timezone'> & {
+      id?: string;
+    }
+  ) => Promise<{ ok: boolean; reminder?: SmartReminder; error?: string }>;
+  toggleReminderEnabled: (id: string) => Promise<void>;
+  completeReminder: (
+    id: string,
+    asPaid?: boolean,
+    logAsExpense?: boolean
+  ) => Promise<void>;
+  snoozeReminder: (id: string, preset: SnoozePreset) => Promise<void>;
+  dismissReminder: (id: string) => Promise<void>;
+  deleteReminder: (id: string) => Promise<void>;
+  reconcileRemindersNow: () => Promise<void>;
+  evaluateSmartAlertsNow: () => Promise<void>;
+  markNotificationLogStatus: (
+    id: string,
+    status: NotificationLogItem['status']
+  ) => Promise<void>;
+  markAllNotificationLogsRead: () => Promise<void>;
+  clearNotificationHistory: () => Promise<void>;
+  updateNotificationPrefs: (patch: Partial<NotificationPreferences>) => Promise<void>;
+  requestAndRestoreNotificationPermissions: () => Promise<{ granted: boolean; reason?: string }>;
 }
 
 const DEFAULT_CAPABILITIES: RuntimeCapabilities = {
@@ -225,22 +280,32 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
     receiveSmsGranted: false,
     canAskAgain: false,
   },
+  reminders: [],
+  notificationLogs: [],
+  notificationPrefs: DEFAULT_NOTIFICATION_PREFS,
+  notificationPermission: { granted: false, canAskAgain: true, status: 'undetermined' },
 
   initializeApp: async () => {
     if (get().isInitialized) return;
     configureNotificationsSafely();
-    const [loaded, smsLoaded, capabilities, smsPermStatus] = await Promise.all([
+    const [loaded, smsLoaded, remLoaded, capabilities, smsPermStatus, notifPerm] = await Promise.all([
       loadAllState(),
       dbLoadSmsState(),
+      dbLoadReminderSystemState(),
       detectRuntimeCapabilities(),
       getNativeSmsPermissionStatus(),
+      checkNotificationPermissionStatus(),
     ]);
+
+    setNotificationDndState(remLoaded.notificationPrefs.dndEnabled);
 
     set({
       ...loaded,
       ...smsLoaded,
+      ...remLoaded,
       capabilities,
       smsPermissionStatus: smsPermStatus,
+      notificationPermission: notifPerm,
       isLocked: loaded.settings.pinEnabled,
       isInitialized: true,
     });
@@ -297,11 +362,22 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
       }
       await get().refreshAll();
     }
+
+    const currentTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    if (remLoaded.notificationPrefs.lastReconciledTimezone !== currentTz) {
+      await dbUpdateNotificationPreferences({ lastReconciledTimezone: currentTz });
+    }
+    await get().reconcileRemindersNow();
+    await get().evaluateSmartAlertsNow();
   },
 
   refreshAll: async () => {
-    const [loaded, smsLoaded] = await Promise.all([loadAllState(), dbLoadSmsState()]);
-    set({ ...loaded, ...smsLoaded });
+    const [loaded, smsLoaded, remLoaded] = await Promise.all([
+      loadAllState(),
+      dbLoadSmsState(),
+      dbLoadReminderSystemState(),
+    ]);
+    set({ ...loaded, ...smsLoaded, ...remLoaded });
   },
 
   unlockApp: () => set({ isLocked: false }),
@@ -314,11 +390,13 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   addTransaction: async (input) => {
     await dbInsertTransaction(input);
     await get().refreshAll();
+    await get().evaluateSmartAlertsNow();
   },
 
   updateTransaction: async (updated) => {
     await dbUpdateTransaction(updated);
     await get().refreshAll();
+    await get().evaluateSmartAlertsNow();
   },
 
   deleteTransaction: async (id) => {
@@ -371,6 +449,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
     };
     await dbUpsertBudget(budget);
     await get().refreshAll();
+    await get().evaluateSmartAlertsNow();
   },
 
   deleteBudget: async (id) => {
@@ -413,6 +492,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
       });
     }
     await get().refreshAll();
+    await get().evaluateSmartAlertsNow();
   },
 
   deleteGoal: async (id) => {
@@ -809,6 +889,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
       lastScanStatus: 'Processed incoming bank SMS',
     });
     await get().refreshSmsState();
+    await get().evaluateSmartAlertsNow();
   },
 
   importManualSms: async (senderId, body) => {
@@ -821,6 +902,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
       rules: s.merchantCategoryRules,
     });
     await get().refreshSmsState();
+    await get().evaluateSmartAlertsNow();
     return res;
   },
 
@@ -888,6 +970,7 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
     await dbMarkDetectedStatus(item.id, 'confirmed', inserted.id);
     await dbLearnMerchantCategoryRule(item.merchant, item.suggestedCategoryId, false);
     await get().refreshAll();
+    await get().evaluateSmartAlertsNow();
     return { ok: true };
   },
 
@@ -899,5 +982,281 @@ export const useFinanceStore = create<FinanceStoreState>((set, get) => ({
   deleteDetectedTransaction: async (id) => {
     await dbMarkDetectedStatus(id, 'deleted');
     await get().refreshSmsState();
+  },
+
+  refreshReminderSystem: async () => {
+    const [remLoaded, notifPerm] = await Promise.all([
+      dbLoadReminderSystemState(),
+      checkNotificationPermissionStatus(),
+    ]);
+    set({ ...remLoaded, notificationPermission: notifPerm });
+  },
+
+  saveReminder: async (input) => {
+    const nowIso = new Date().toISOString();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const existing = input.id ? get().reminders.find((r) => r.id === input.id) : undefined;
+
+    const reminder: SmartReminder = {
+      ...input,
+      id: existing?.id || generateId('rem'),
+      timezone: tz,
+      scheduledIds: existing?.scheduledIds || [],
+      createdAt: existing?.createdAt || nowIso,
+      updatedAt: nowIso,
+    };
+
+    await dbUpsertReminder(reminder);
+    await get().refreshReminderSystem();
+    await get().reconcileRemindersNow();
+    return { ok: true, reminder };
+  },
+
+  toggleReminderEnabled: async (id) => {
+    const rem = get().reminders.find((r) => r.id === id);
+    if (!rem) return;
+    await dbUpsertReminder({
+      ...rem,
+      enabled: !rem.enabled,
+      updatedAt: new Date().toISOString(),
+    });
+    await get().refreshReminderSystem();
+    await get().reconcileRemindersNow();
+  },
+
+  completeReminder: async (id, asPaid = false, logAsExpense = false) => {
+    const s = get();
+    const rem = s.reminders.find((r) => r.id === id);
+    if (!rem) return;
+    const nowIso = new Date().toISOString();
+
+    if (logAsExpense && rem.amount && rem.amount > 0) {
+      const accountId = s.accounts.find((a) => a.isDefault)?.id || s.accounts[0]?.id;
+      if (accountId) {
+        await dbInsertTransaction({
+          type: 'expense',
+          amount: rem.amount,
+          categoryId: rem.categoryId || 'cat_utilities',
+          accountId,
+          toAccountId: null,
+          title: rem.title,
+          note: 'Paid via Smart Reminder',
+          receiptUri: null,
+          date: getTodayISO(),
+          recurringId: null,
+        });
+      }
+    }
+
+    if (rem.repeatType === 'none') {
+      await dbUpsertReminder({
+        ...rem,
+        status: asPaid ? 'paid' : 'completed',
+        enabled: false,
+        snoozedUntil: null,
+        completedAt: nowIso,
+        scheduledIds: [],
+        updatedAt: nowIso,
+      });
+    } else {
+      const nextDueDate = advanceDateByRepeat(
+        rem.dueDate,
+        rem.repeatType,
+        rem.repeatInterval,
+        rem.weekdays
+      );
+      await dbUpsertReminder({
+        ...rem,
+        dueDate: nextDueDate,
+        status: 'active',
+        snoozedUntil: null,
+        completedAt: nowIso,
+        lastTriggeredAt: nowIso,
+        updatedAt: nowIso,
+      });
+    }
+
+    await dbInsertNotificationLogIfNew({
+      eventKey: `rem_done_${rem.id}_${nowIso}`,
+      reminderId: rem.id,
+      alertType: rem.kind === 'bill' ? 'bill' : 'reminder',
+      title: `${rem.title} (${asPaid ? 'Marked Paid' : 'Completed'})`,
+      body:
+        rem.repeatType === 'none'
+          ? 'One-time reminder completed.'
+          : 'Completed for current cycle; scheduled for next cycle.',
+      amount: rem.amount,
+      categoryId: rem.categoryId,
+      priority: rem.priority,
+      targetRoute: rem.linkedRoute || '/notifications',
+      status: asPaid ? 'paid' : 'completed',
+      scheduledFor: `${rem.dueDate} ${rem.dueTime}`,
+      deliveredAt: nowIso,
+      actionTakenAt: nowIso,
+    });
+
+    await get().refreshAll();
+    await get().reconcileRemindersNow();
+  },
+
+  snoozeReminder: async (id, preset) => {
+    const rem = get().reminders.find((r) => r.id === id);
+    if (!rem) return;
+    const now = new Date();
+    const target = computeSnoozeTargetDate(preset, now);
+    const nowIso = now.toISOString();
+
+    await dbUpsertReminder({
+      ...rem,
+      status: 'snoozed',
+      enabled: true,
+      snoozedUntil: target.toISOString(),
+      updatedAt: nowIso,
+    });
+
+    await dbInsertNotificationLogIfNew({
+      eventKey: `rem_snooze_${rem.id}_${nowIso}`,
+      reminderId: rem.id,
+      alertType: rem.kind === 'bill' ? 'bill' : 'reminder',
+      title: `Snoozed: ${rem.title}`,
+      body: `Snoozed until ${target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`,
+      amount: rem.amount,
+      categoryId: rem.categoryId,
+      priority: rem.priority,
+      targetRoute: rem.linkedRoute || '/notifications',
+      status: 'snoozed',
+      scheduledFor: target.toISOString(),
+      deliveredAt: nowIso,
+      actionTakenAt: nowIso,
+    });
+
+    await get().refreshReminderSystem();
+    await get().reconcileRemindersNow();
+  },
+
+  dismissReminder: async (id) => {
+    const rem = get().reminders.find((r) => r.id === id);
+    if (!rem) return;
+    const nowIso = new Date().toISOString();
+    await dbUpsertReminder({
+      ...rem,
+      status: 'dismissed',
+      enabled: false,
+      snoozedUntil: null,
+      scheduledIds: [],
+      updatedAt: nowIso,
+    });
+    await get().refreshReminderSystem();
+    await get().reconcileRemindersNow();
+  },
+
+  deleteReminder: async (id) => {
+    await dbDeleteReminder(id);
+    await get().refreshReminderSystem();
+    await get().reconcileRemindersNow();
+  },
+
+  reconcileRemindersNow: async () => {
+    const s = get();
+    const scheduledMap = await reconcileAllSmartNotifications({
+      reminders: s.reminders,
+      prefs: s.notificationPrefs,
+      currencySymbol: s.settings.currencySymbol,
+    });
+
+    for (const rem of s.reminders) {
+      const newIds = scheduledMap[rem.id] || [];
+      if (JSON.stringify(newIds) !== JSON.stringify(rem.scheduledIds)) {
+        await dbUpsertReminder({ ...rem, scheduledIds: newIds });
+      }
+    }
+    await get().refreshReminderSystem();
+  },
+
+  evaluateSmartAlertsNow: async () => {
+    const s = get();
+    const alerts = evaluateFinancialSmartAlerts({
+      transactions: s.transactions,
+      budgets: s.budgets,
+      categories: s.categories,
+      goals: s.goals,
+      recurringRules: s.recurringRules,
+      detectedTransactions: s.detectedTransactions,
+      prefs: s.notificationPrefs,
+      currencySymbol: s.settings.currencySymbol,
+    });
+
+    let insertedAny = false;
+    const nowIso = new Date().toISOString();
+    for (const a of alerts) {
+      const inserted = await dbInsertNotificationLogIfNew({
+        eventKey: a.eventKey,
+        reminderId: null,
+        alertType: a.alertType,
+        title: a.title,
+        body: a.body,
+        amount: a.amount,
+        categoryId: a.categoryId,
+        priority: a.priority,
+        targetRoute: a.targetRoute,
+        status: 'unread',
+        scheduledFor: null,
+        deliveredAt: nowIso,
+        actionTakenAt: null,
+      });
+      if (inserted) {
+        insertedAny = true;
+        await deliverSmartAlertNotification({
+          title: a.title,
+          body: a.body,
+          priority: a.priority,
+          targetRoute: a.targetRoute,
+          logId: inserted.id,
+          prefs: s.notificationPrefs,
+        });
+      }
+    }
+
+    if (insertedAny) {
+      await get().refreshReminderSystem();
+    }
+  },
+
+  markNotificationLogStatus: async (id, status) => {
+    await dbUpdateNotificationLogStatus(id, status);
+    await get().refreshReminderSystem();
+  },
+
+  markAllNotificationLogsRead: async () => {
+    await dbMarkAllNotificationLogsRead();
+    await get().refreshReminderSystem();
+  },
+
+  clearNotificationHistory: async () => {
+    await dbClearNotificationHistory();
+    await get().refreshReminderSystem();
+  },
+
+  updateNotificationPrefs: async (patch) => {
+    const next = await dbUpdateNotificationPreferences(patch);
+    setNotificationDndState(next.dndEnabled);
+    set({ notificationPrefs: next });
+    await get().reconcileRemindersNow();
+  },
+
+  requestAndRestoreNotificationPermissions: async () => {
+    const res = await ensureNotificationPermissions();
+    const perm = await checkNotificationPermissionStatus();
+    set({ notificationPermission: perm });
+    if (res.granted) {
+      await get().reconcileRemindersNow();
+      if (get().settings.dailyReminderEnabled) {
+        await scheduleDailyExpenseReminder(
+          get().settings.dailyReminderHour,
+          get().settings.dailyReminderMinute
+        );
+      }
+    }
+    return res;
   },
 }));

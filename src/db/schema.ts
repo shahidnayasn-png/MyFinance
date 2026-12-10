@@ -1,6 +1,6 @@
 import { Category } from '@/types/finance';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const CREATE_TABLES_SQL = `
 PRAGMA journal_mode = WAL;
@@ -187,6 +187,82 @@ CREATE TABLE IF NOT EXISTS merchant_category_rules (
   category_id TEXT NOT NULL,
   assign_count INTEGER NOT NULL DEFAULT 1,
   is_confirmed_rule INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reminders (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  kind TEXT NOT NULL DEFAULT 'custom',
+  template_key TEXT,
+  due_date TEXT NOT NULL,
+  due_time TEXT NOT NULL,
+  timezone TEXT NOT NULL,
+  repeat_type TEXT NOT NULL DEFAULT 'none',
+  repeat_interval INTEGER NOT NULL DEFAULT 1,
+  weekdays_json TEXT NOT NULL DEFAULT '[]',
+  priority TEXT NOT NULL DEFAULT 'medium',
+  amount REAL,
+  category_id TEXT,
+  custom_category TEXT,
+  sound_key TEXT NOT NULL DEFAULT 'default',
+  bill_offsets_json TEXT NOT NULL DEFAULT '[0]',
+  enabled INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'active',
+  snoozed_until TEXT,
+  completed_at TEXT,
+  last_triggered_at TEXT,
+  scheduled_ids_json TEXT NOT NULL DEFAULT '[]',
+  linked_route TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_reminders_status_due ON reminders(status, due_date, due_time);
+
+CREATE TABLE IF NOT EXISTS notification_logs (
+  id TEXT PRIMARY KEY,
+  event_key TEXT NOT NULL UNIQUE,
+  reminder_id TEXT,
+  alert_type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  amount REAL,
+  category_id TEXT,
+  priority TEXT NOT NULL DEFAULT 'medium',
+  target_route TEXT,
+  status TEXT NOT NULL DEFAULT 'unread',
+  scheduled_for TEXT,
+  delivered_at TEXT NOT NULL,
+  action_taken_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_notif_logs_created ON notification_logs(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS notification_preferences (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  quiet_hours_enabled INTEGER NOT NULL DEFAULT 0,
+  quiet_start TEXT NOT NULL DEFAULT '22:00',
+  quiet_end TEXT NOT NULL DEFAULT '07:00',
+  dnd_enabled INTEGER NOT NULL DEFAULT 0,
+  default_sound TEXT NOT NULL DEFAULT 'default',
+  daily_limit_alert_enabled INTEGER NOT NULL DEFAULT 1,
+  daily_spending_limit REAL NOT NULL DEFAULT 3000,
+  large_txn_alert_enabled INTEGER NOT NULL DEFAULT 1,
+  large_txn_threshold REAL NOT NULL DEFAULT 5000,
+  budget_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+  income_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+  goal_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+  pending_sms_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+  subscription_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+  daily_summary_enabled INTEGER NOT NULL DEFAULT 0,
+  daily_summary_time TEXT NOT NULL DEFAULT '21:00',
+  weekly_summary_enabled INTEGER NOT NULL DEFAULT 1,
+  monthly_summary_enabled INTEGER NOT NULL DEFAULT 1,
+  custom_categories_json TEXT NOT NULL DEFAULT '["Bills","Tax & Compliance","Family","Health"]',
+  last_reconciled_timezone TEXT,
   updated_at TEXT NOT NULL
 );
 `;

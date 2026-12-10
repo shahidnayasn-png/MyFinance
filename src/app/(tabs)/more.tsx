@@ -21,6 +21,10 @@ export default function PlanningHubScreen() {
   const capabilities = useFinanceStore((s) => s.capabilities);
   const detectedTransactions = useFinanceStore((s) => s.detectedTransactions);
   const smsSettings = useFinanceStore((s) => s.smsSettings);
+  const reminders = useFinanceStore((s) => s.reminders);
+  const notificationLogs = useFinanceStore((s) => s.notificationLogs);
+  const unreadAlertsCount = notificationLogs.filter((l) => l.status === 'unread').length;
+  const activeRemindersCount = reminders.filter((r) => r.enabled && r.status === 'active').length;
 
   const activeLoans = loans.filter((l) => l.status === 'active');
   const totalDebt = activeLoans.reduce((s, l) => s + l.remainingPrincipal, 0);
@@ -72,8 +76,8 @@ export default function PlanningHubScreen() {
       route: '/export' as const,
     },
     {
-      title: 'Reminders & Alerts',
-      subtitle: settings.dailyReminderEnabled ? 'Daily check-in enabled' : 'Local reminders ready',
+      title: 'Notification Center & Reminders',
+      subtitle: `${activeRemindersCount} active reminders • ${unreadAlertsCount} unread alerts`,
       icon: 'notifications',
       color: '#EC4899',
       route: '/notifications' as const,

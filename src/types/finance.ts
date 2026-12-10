@@ -208,6 +208,120 @@ export interface MerchantCategoryRule {
   updatedAt: string;
 }
 
+export type ReminderRepeatType =
+  | 'none'
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'yearly'
+  | 'custom_days'
+  | 'weekdays';
+
+export type ReminderPriority = 'low' | 'medium' | 'high';
+
+export type ReminderSoundKey = 'default' | 'chime_high' | 'gentle' | 'silent';
+
+export type ReminderStatus = 'active' | 'completed' | 'paid' | 'snoozed' | 'dismissed';
+
+export type BillTemplateKey =
+  | 'electricity'
+  | 'water'
+  | 'internet'
+  | 'mobile'
+  | 'rent'
+  | 'credit_card'
+  | 'loan_emi'
+  | 'subscription';
+
+export type SnoozePreset = '5m' | '15m' | '1h' | 'tomorrow';
+
+export interface SmartReminder {
+  id: string;
+  title: string;
+  description: string;
+  kind: 'custom' | 'bill' | 'daily_checkin' | 'summary';
+  templateKey: BillTemplateKey | null;
+  dueDate: string; // YYYY-MM-DD
+  dueTime: string; // HH:mm
+  timezone: string;
+  repeatType: ReminderRepeatType;
+  repeatInterval: number;
+  weekdays: number[]; // 1=Sun .. 7=Sat
+  priority: ReminderPriority;
+  amount: number | null;
+  categoryId: string | null;
+  customCategory: string | null;
+  soundKey: ReminderSoundKey;
+  billOffsets: number[]; // e.g. [-3, -1, 0, 1]
+  enabled: boolean;
+  status: ReminderStatus;
+  snoozedUntil: string | null;
+  completedAt: string | null;
+  lastTriggeredAt: string | null;
+  scheduledIds: string[];
+  linkedRoute: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NotificationAlertType =
+  | 'reminder'
+  | 'bill'
+  | 'budget_80'
+  | 'budget_90'
+  | 'budget_100'
+  | 'daily_limit'
+  | 'large_txn'
+  | 'income_received'
+  | 'goal_achieved'
+  | 'pending_sms'
+  | 'weekly_summary'
+  | 'monthly_summary'
+  | 'subscription_due'
+  | 'system';
+
+export interface NotificationLogItem {
+  id: string;
+  eventKey: string;
+  reminderId: string | null;
+  alertType: NotificationAlertType;
+  title: string;
+  body: string;
+  amount: number | null;
+  categoryId: string | null;
+  priority: ReminderPriority;
+  targetRoute: string | null;
+  status: 'unread' | 'read' | 'completed' | 'paid' | 'snoozed' | 'dismissed';
+  scheduledFor: string | null;
+  deliveredAt: string;
+  actionTakenAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationPreferences {
+  quietHoursEnabled: boolean;
+  quietStart: string; // HH:mm
+  quietEnd: string; // HH:mm
+  dndEnabled: boolean;
+  defaultSound: ReminderSoundKey;
+  dailyLimitAlertEnabled: boolean;
+  dailySpendingLimit: number;
+  largeTxnAlertEnabled: boolean;
+  largeTxnThreshold: number;
+  budgetAlertsEnabled: boolean;
+  incomeAlertsEnabled: boolean;
+  goalAlertsEnabled: boolean;
+  pendingSmsAlertsEnabled: boolean;
+  subscriptionAlertsEnabled: boolean;
+  dailySummaryEnabled: boolean;
+  dailySummaryTime: string; // HH:mm
+  weeklySummaryEnabled: boolean;
+  monthlySummaryEnabled: boolean;
+  customCategories: string[];
+  lastReconciledTimezone: string | null;
+  updatedAt: string;
+}
+
 export interface BackupPayload {
   app: 'MyFinance';
   schemaVersion: number;
