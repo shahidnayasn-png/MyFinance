@@ -41,6 +41,17 @@ async function runMigrations(db: SQLite.SQLiteDatabase) {
        VALUES (1, 0, 'new_only', 1, ?)`,
       [nowIso]
     );
+  }
+
+  if (currentVersion < 3) {
+    const nowIso = new Date().toISOString();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    await db.runAsync(
+      `INSERT OR IGNORE INTO notification_preferences (
+         id, last_reconciled_timezone, updated_at
+       ) VALUES (1, ?, ?)`,
+      [tz, nowIso]
+    );
     await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   }
 }

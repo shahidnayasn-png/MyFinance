@@ -13,6 +13,7 @@ import { useFinanceStore } from '@/store/useFinanceStore';
 import { Transaction, TransactionType } from '@/types/finance';
 import { formatCurrency, formatMonthLabel, getMonthKey } from '@/utils/format';
 import { computeCategoryNetSpend, summarizeTransactions } from '@/utils/transactionMetrics';
+import { isReminderOverdue } from '@/services/reminderEngine';
 
 export default function DashboardScreen() {
   const palette = usePalette();
@@ -27,7 +28,15 @@ export default function DashboardScreen() {
   const loans = useFinanceStore((s) => s.loans);
   const settings = useFinanceStore((s) => s.settings);
   const detectedTransactions = useFinanceStore((s) => s.detectedTransactions);
+  const reminders = useFinanceStore((s) => s.reminders);
+  const notificationLogs = useFinanceStore((s) => s.notificationLogs);
   const lockApp = useFinanceStore((s) => s.lockApp);
+  const hasUnreadAlerts = useMemo(
+    () =>
+      notificationLogs.some((l) => l.status === 'unread') ||
+      reminders.some((r) => isReminderOverdue(r)),
+    [notificationLogs, reminders]
+  );
 
   const [modalVisible, setModalVisible] = useState(false);
   const [modalType, setModalType] = useState<TransactionType>('expense');
@@ -119,6 +128,19 @@ export default function DashboardScreen() {
               style={[styles.iconCircle, { backgroundColor: palette.surface, borderColor: palette.border }]}
             >
               <Ionicons name="notifications-outline" size={19} color={palette.text} />
+              {hasUnreadAlerts && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 7,
+                    right: 7,
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: palette.expense,
+                  }}
+                />
+              )}
             </Pressable>
             <Pressable
               onPress={() => router.push('/settings')}
