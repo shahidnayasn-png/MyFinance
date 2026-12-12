@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Cashly",
-    "slug": "cashly",
+    "slug": "MyFinance",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/cashly-logo.png",
