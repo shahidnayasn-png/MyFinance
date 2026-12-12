@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedListRow, CashlyPressable } from '@/components/CashlyMotion';
 import { ManualSmsImportModal } from '@/components/ManualSmsImportModal';
 import {
   CYBER_FONTS,
@@ -183,10 +184,10 @@ export default function DetectedTransactionsScreen() {
           const badge = getTypeStyle(item.classification);
 
           return (
-            <View
-              key={item.id}
-              style={[styles.itemCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
-            >
+            <AnimatedListRow key={item.id}>
+              <View
+                style={[styles.itemCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
+              >
               <View style={styles.itemHeader}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ color: palette.text, fontSize: 15, fontFamily: CYBER_FONTS.bodyBold }}>
@@ -237,7 +238,8 @@ export default function DetectedTransactionsScreen() {
 
               {/* Actions */}
               <View style={styles.actionsRow}>
-                <Pressable
+                <CashlyPressable
+                  haptic
                   onPress={() => handleConfirm(item.id)}
                   style={[styles.confirmBtn, { backgroundColor: palette.income }]}
                 >
@@ -245,20 +247,22 @@ export default function DetectedTransactionsScreen() {
                   <Text style={{ color: palette.primaryText, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
                     CONFIRM
                   </Text>
-                </Pressable>
-                <Pressable
+                </CashlyPressable>
+                <CashlyPressable
                   onPress={() => openEditor(item)}
                   style={[styles.secBtn, { backgroundColor: palette.surfaceMuted }]}
                 >
-                  <Text style={{ color: palette.text, fontSize: 12, fontWeight: '700' }}>Edit</Text>
-                </Pressable>
-                <Pressable
+                  <Text style={{ color: palette.text, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>Edit</Text>
+                </CashlyPressable>
+                <CashlyPressable
                   onPress={() => ignoreDetectedTransaction(item.id)}
                   style={[styles.secBtn, { backgroundColor: palette.surfaceMuted }]}
                 >
-                  <Text style={{ color: palette.textSecondary, fontSize: 12, fontWeight: '700' }}>Ignore</Text>
-                </Pressable>
-                <Pressable
+                  <Text style={{ color: palette.textSecondary, fontSize: 12, fontFamily: CYBER_FONTS.bodyBold }}>
+                    Ignore
+                  </Text>
+                </CashlyPressable>
+                <CashlyPressable
                   onPress={() =>
                     Alert.alert('Delete Record', `Delete detected entry "${item.merchant}"?`, [
                       { text: 'Cancel', style: 'cancel' },
@@ -272,9 +276,10 @@ export default function DetectedTransactionsScreen() {
                   style={[styles.secBtn, { backgroundColor: palette.expenseSoft }]}
                 >
                   <Ionicons name="trash-outline" size={14} color={palette.expense} />
-                </Pressable>
+                </CashlyPressable>
               </View>
             </View>
+          </AnimatedListRow>
           );
         })}
 

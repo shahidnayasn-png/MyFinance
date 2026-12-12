@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CashlyPressable } from '@/components/CashlyMotion';
 import { TransactionModal } from '@/components/TransactionModal';
 import { TransactionRow } from '@/components/TransactionRow';
 import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
@@ -62,11 +63,11 @@ export default function CalendarScreen() {
   const selectedDaySummary = dailyTotals.get(selectedDate) || { income: 0, expense: 0 };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['top']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.headerRow}>
           <Text style={[styles.screenTitle, { color: palette.text }]}>EXPENSE CALENDAR</Text>
-          <Pressable
+          <CashlyPressable
             onPress={() => {
               const today = getTodayISO();
               setMonthKey(getMonthKey(today));
@@ -80,7 +81,7 @@ export default function CalendarScreen() {
             <Text style={{ color: palette.primary, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
               TODAY
             </Text>
-          </Pressable>
+          </CashlyPressable>
         </View>
 
         {/* Month Switcher */}

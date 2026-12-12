@@ -1,9 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  SharedValue,
+  useAnimatedProps,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { CYBER_FONTS, CYBER_RADII, FinancePalette } from '@/constants/financeTheme';
 import { formatCurrency } from '@/utils/format';
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export interface DonutSlice {
   id: string;
@@ -41,8 +53,19 @@ export function DonutChart({
   currencySymbol: string;
   size?: number;
 }) {
+  const reducedMotion = useReducedMotion();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const total = slices.reduce((s, x) => s + x.value, 0);
+  const sweep = useSharedValue(reducedMotion ? 1 : 0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      sweep.value = 1;
+    } else {
+      sweep.value = 0;
+      sweep.value = withTiming(1, { duration: 540, easing: Easing.out(Easing.cubic) });
+    }
+  }, [total, slices.length, reducedMotion, sweep]);
 
   if (total <= 0) {
     return (
@@ -79,17 +102,17 @@ export function DonutChart({
               cumulativePct += pct;
               const isSelected = selectedId === slice.id;
               return (
-                <Circle
+                <AnimatedDonutSlice
                   key={slice.id}
                   cx={center}
                   cy={center}
                   r={radius}
                   stroke={slice.cyberColor}
                   strokeWidth={isSelected ? strokeWidth + 5 : strokeWidth}
-                  strokeDasharray={`${dashLength} ${circumference}`}
-                  strokeDashoffset={dashOffset}
-                  fill="transparent"
-                  strokeLinecap="butt"
+                  dashLength={dashLength}
+                  circumference={circumference}
+                  dashOffset={dashOffset}
+                  sweep={sweep}
                   onPress={() => setSelectedId((prev) => (prev === slice.id ? null : slice.id))}
                 />
               );
@@ -159,6 +182,18 @@ export function MonthlyBarChart({
   palette: FinancePalette;
   currencySymbol: string;
 }) {
+  const reducedMotion = useReducedMotion();
+  const barProgress = useSharedValue(reducedMotion ? 1 : 0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      barProgress.value = 1;
+    } else {
+      barProgress.value = 0;
+      barProgress.value = withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) });
+    }
+  }, [data, reducedMotion, barProgress]);
+
   const width = 320;
   const height = 165;
   const padBottom = 26;
@@ -177,21 +212,21 @@ export function MonthlyBarChart({
           const expH = Math.max(3, (item.expense / maxVal) * chartHeight);
           return (
             <G key={item.label}>
-              <Rect
+              <AnimatedBarRect
                 x={xCenter - barWidth - 2}
-                y={padTop + chartHeight - incH}
+                baseBottom={padTop + chartHeight}
+                targetHeight={incH}
                 width={barWidth}
-                height={incH}
-                rx={1}
                 fill={palette.income}
+                progress={barProgress}
               />
-              <Rect
+              <AnimatedBarRect
                 x={xCenter + 2}
-                y={padTop + chartHeight - expH}
+                baseBottom={padTop + chartHeight}
+                targetHeight={expH}
                 width={barWidth}
-                height={expH}
-                rx={1}
                 fill={palette.expense}
+                progress={barProgress}
               />
               <SvgText
                 x={xCenter}
@@ -234,6 +269,23 @@ export function TrendLineChart({
   labels: string[];
   palette: FinancePalette;
 }) {
+  const reducedMotion = useReducedMotion();
+  const reveal = useSharedValue(reducedMotion ? 1 : 0);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      reveal.value = 1;
+    } else {
+      reveal.value = 0;
+      reveal.value = withTiming(1, { duration: 480, easing: Easing.out(Easing.cubic) });
+    }
+  }, [values, reducedMotion, reveal]);
+
+  const revealStyle = useAnimatedStyle(() => ({
+    opacity: reveal.value,
+    transform: [{ scaleY: 0.7 + 0.3 * reveal.value }],
+  }));
+
   if (values.length < 2) {
     return (
       <View style={styles.emptyBox}>
@@ -262,36 +314,107 @@ export function TrendLineChart({
   const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padY + innerH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padY + innerH).toFixed(1)} Z`;
 
   return (
-    <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`}>
-      <Defs>
-        <LinearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor={palette.primary} stopOpacity="0.32" />
-          <Stop offset="100%" stopColor={palette.primary} stopOpacity="0.02" />
-        </LinearGradient>
-      </Defs>
-      <Path d={areaPath} fill="url(#trendGrad)" />
-      <Path d={linePath} stroke={palette.primary} strokeWidth={2} fill="none" />
-      {pts.map((p, i) => (
-        <Rect key={i} x={p.x - 2.5} y={p.y - 2.5} width={5} height={5} fill={palette.primary} />
-      ))}
-      {labels.map((lbl, i) => {
-        if (!lbl) return null;
-        const x = padX + (i / (labels.length - 1)) * innerW;
-        return (
-          <SvgText
-            key={i}
-            x={x}
-            y={height - 5}
-            fontSize="9.5"
-            fill={palette.textMuted}
-            textAnchor="middle"
-          >
-            {lbl}
-          </SvgText>
-        );
-      })}
-    </Svg>
+    <Animated.View style={revealStyle}>
+      <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`}>
+        <Defs>
+          <LinearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor={palette.primary} stopOpacity="0.28" />
+            <Stop offset="100%" stopColor={palette.primary} stopOpacity="0.02" />
+          </LinearGradient>
+        </Defs>
+        <Path d={areaPath} fill="url(#trendGrad)" />
+        <Path d={linePath} stroke={palette.primary} strokeWidth={2} fill="none" />
+        {pts.map((p, i) => (
+          <Rect key={i} x={p.x - 2.5} y={p.y - 2.5} width={5} height={5} fill={palette.primary} />
+        ))}
+        {labels.map((lbl, i) => {
+          if (!lbl) return null;
+          const x = padX + (i / (labels.length - 1)) * innerW;
+          return (
+            <SvgText
+              key={i}
+              x={x}
+              y={height - 5}
+              fontSize="9.5"
+              fill={palette.textMuted}
+              textAnchor="middle"
+            >
+              {lbl}
+            </SvgText>
+          );
+        })}
+      </Svg>
+    </Animated.View>
   );
+}
+
+function AnimatedDonutSlice({
+  cx,
+  cy,
+  r,
+  stroke,
+  strokeWidth,
+  dashLength,
+  circumference,
+  dashOffset,
+  sweep,
+  onPress,
+}: {
+  cx: number;
+  cy: number;
+  r: number;
+  stroke: string;
+  strokeWidth: number;
+  dashLength: number;
+  circumference: number;
+  dashOffset: number;
+  sweep: SharedValue<number>;
+  onPress: () => void;
+}) {
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDasharray: [Math.max(0, dashLength * sweep.value), circumference],
+    strokeDashoffset: dashOffset * sweep.value,
+  }));
+
+  return (
+    <AnimatedCircle
+      cx={cx}
+      cy={cy}
+      r={r}
+      stroke={stroke}
+      strokeWidth={strokeWidth}
+      fill="transparent"
+      strokeLinecap="butt"
+      animatedProps={animatedProps}
+      onPress={onPress}
+    />
+  );
+}
+
+function AnimatedBarRect({
+  x,
+  baseBottom,
+  targetHeight,
+  width,
+  fill,
+  progress,
+}: {
+  x: number;
+  baseBottom: number;
+  targetHeight: number;
+  width: number;
+  fill: string;
+  progress: SharedValue<number>;
+}) {
+  const animatedProps = useAnimatedProps(() => {
+    const h = Math.max(2, targetHeight * progress.value);
+    return {
+      y: baseBottom - h,
+      height: h,
+    };
+  });
+
+  return <AnimatedRect x={x} width={width} rx={1} fill={fill} animatedProps={animatedProps} />;
 }
 
 const styles = StyleSheet.create({

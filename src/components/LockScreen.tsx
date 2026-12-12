@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CashlyPressable } from '@/components/CashlyMotion';
 import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { authenticateWithBiometrics, verifyPinCode } from '@/services/security';
@@ -86,7 +87,7 @@ export function LockScreen() {
         >
           <Ionicons name="lock-closed" size={28} color={palette.primary} />
         </View>
-        <Text style={[styles.title, { color: palette.text }]}>MYFINANCE VAULT</Text>
+        <Text style={[styles.title, { color: palette.text }]}>CASHLY VAULT</Text>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
           ENTER 4-DIGIT ACCESS PIN TO DECRYPT
         </Text>
@@ -120,58 +121,56 @@ export function LockScreen() {
           }
           if (k === 'bio') {
             return (
-              <Pressable
+              <CashlyPressable
                 key={idx}
+                haptic
                 onPress={tryBiometric}
-                style={({ pressed }) => [
+                style={[
                   styles.keyBtn,
                   {
                     backgroundColor: palette.primarySoft,
                     borderColor: palette.primary,
                     borderWidth: 1,
-                    opacity: pressed ? 0.7 : 1,
                   },
                 ]}
               >
                 <Ionicons name="finger-print" size={26} color={palette.primary} />
-              </Pressable>
+              </CashlyPressable>
             );
           }
           if (k === 'del') {
             return (
-              <Pressable
+              <CashlyPressable
                 key={idx}
                 onPress={handleBackspace}
-                style={({ pressed }) => [
+                style={[
                   styles.keyBtn,
                   {
                     backgroundColor: palette.surface,
                     borderColor: palette.border,
                     borderWidth: 1,
-                    opacity: pressed ? 0.7 : 1,
                   },
                 ]}
               >
                 <Ionicons name="backspace-outline" size={24} color={palette.text} />
-              </Pressable>
+              </CashlyPressable>
             );
           }
           return (
-            <Pressable
+            <CashlyPressable
               key={idx}
               onPress={() => handleDigit(k)}
-              style={({ pressed }) => [
+              style={[
                 styles.keyBtn,
                 {
                   backgroundColor: palette.surface,
                   borderColor: palette.border,
                   borderWidth: 1,
-                  opacity: pressed ? 0.65 : 1,
                 },
               ]}
             >
               <Text style={[styles.keyText, { color: palette.text }]}>{k}</Text>
-            </Pressable>
+            </CashlyPressable>
           );
         })}
       </View>

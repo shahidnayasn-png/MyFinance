@@ -14,8 +14,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CashlyPressable } from '@/components/CashlyMotion';
 import { DatePickerModal, TimePickerModal } from '@/components/DateTimePickerModal';
 import {
   CYBER_FONTS,
@@ -339,6 +341,7 @@ export function ReminderFormModal({
           </Pressable>
         </View>
 
+        <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -367,14 +370,15 @@ export function ReminderFormModal({
                   returnKeyType="done"
                   onSubmitEditing={() => handleVoiceParse()}
                 />
-                <Pressable
+                <CashlyPressable
+                  haptic
                   onPress={() => handleVoiceParse()}
                   style={[styles.parseBtn, { backgroundColor: palette.primary }]}
                 >
                   <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 12 }}>
                     FILL
                   </Text>
-                </Pressable>
+                </CashlyPressable>
               </View>
               {voiceFeedback ? (
                 <View style={[styles.feedbackBox, { backgroundColor: palette.primarySoft }]}>
@@ -725,6 +729,7 @@ export function ReminderFormModal({
             <View style={{ height: 24 }} />
           </ScrollView>
         </KeyboardAvoidingView>
+        </Animated.View>
 
         <DatePickerModal
           visible={datePickerOpen}

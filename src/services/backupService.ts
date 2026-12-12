@@ -12,7 +12,7 @@ export async function exportBackupToJson(
 ): Promise<{ ok: boolean; fileUri?: string; error?: string }> {
   try {
     const payload: BackupPayload = {
-      app: 'MyFinance',
+      app: 'Cashly',
       schemaVersion: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       data,
@@ -24,20 +24,20 @@ export async function exportBackupToJson(
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `myfinance-backup-${getTodayISO()}.json`;
+      a.download = `cashly-backup-${getTodayISO()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       return { ok: true };
     }
 
-    const file = new File(Paths.cache, `myfinance-backup-${getTodayISO()}.json`);
+    const file = new File(Paths.cache, `cashly-backup-${getTodayISO()}.json`);
     file.create({ overwrite: true });
     await file.write(json);
 
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
-        dialogTitle: 'Save MyFinance Backup',
+        dialogTitle: 'Save Cashly Backup',
         UTI: 'public.json',
       });
     }
@@ -69,8 +69,12 @@ export async function pickAndParseBackupFile(): Promise<{
       rawText = await file.text();
     }
     const parsed = JSON.parse(rawText) as BackupPayload;
-    if (parsed?.app !== 'MyFinance' || !parsed?.data || !Array.isArray(parsed.data.accounts)) {
-      return { payload: null, error: 'Selected file is not a valid MyFinance backup.' };
+    if (
+      (parsed?.app !== 'Cashly' && parsed?.app !== 'MyFinance') ||
+      !parsed?.data ||
+      !Array.isArray(parsed.data.accounts)
+    ) {
+      return { payload: null, error: 'Selected file is not a valid Cashly backup.' };
     }
     return { payload: parsed };
   } catch (err: any) {

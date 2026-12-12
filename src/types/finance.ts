@@ -323,7 +323,7 @@ export interface NotificationPreferences {
 }
 
 export interface BackupPayload {
-  app: 'MyFinance';
+  app: 'Cashly' | 'MyFinance';
   schemaVersion: number;
   exportedAt: string;
   data: {

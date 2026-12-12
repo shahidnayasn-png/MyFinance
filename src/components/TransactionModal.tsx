@@ -14,8 +14,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CashlyPressable } from '@/components/CashlyMotion';
 import {
   CYBER_FONTS,
   CYBER_RADII,
@@ -269,6 +271,7 @@ export function TransactionModal({
           </Pressable>
         </View>
 
+        <Animated.View entering={FadeIn.duration(220)} style={{ flex: 1 }}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -305,14 +308,15 @@ export function TransactionModal({
                     returnKeyType="done"
                     onSubmitEditing={() => handleApplySmartParse()}
                   />
-                  <Pressable
+                  <CashlyPressable
+                    haptic
                     onPress={() => handleApplySmartParse()}
                     style={[styles.parseBtn, { backgroundColor: palette.primary }]}
                   >
                     <Text style={{ color: palette.primaryText, fontFamily: CYBER_FONTS.headingBold, fontSize: 12 }}>
                       PARSE
                     </Text>
-                  </Pressable>
+                  </CashlyPressable>
                 </View>
 
                 {(showVoiceNotice || smartFeedback) && (
@@ -635,6 +639,7 @@ export function TransactionModal({
             <View style={{ height: 28 }} />
           </ScrollView>
         </KeyboardAvoidingView>
+        </Animated.View>
       </SafeAreaView>
     </Modal>
   );

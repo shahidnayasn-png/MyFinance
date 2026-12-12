@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { CashlyPressable } from '@/components/CashlyMotion';
 import {
   CYBER_FONTS,
   CYBER_RADII,
@@ -53,19 +54,21 @@ export function TransactionRow({
       ? '#FFFFFF'
       : badgeColor;
 
+  const timeTag = transaction.createdAt?.includes('T')
+    ? ` • ${transaction.createdAt.slice(11, 16)}`
+    : '';
   const subtitle = isTransfer
-    ? `${account?.name || 'Account'} -> ${toAccount?.name || 'Account'} • ${formatShortDate(transaction.date)}`
-    : `${isRefund ? 'REFUND • ' : ''}${category?.name || 'Other'} • ${account?.name || 'Account'} • ${formatShortDate(transaction.date)}`;
+    ? `${account?.name || 'Account'} -> ${toAccount?.name || 'Account'} • ${formatShortDate(transaction.date)}${timeTag}`
+    : `${isRefund ? 'REFUND • ' : ''}${category?.name || 'Other'} • ${account?.name || 'Account'} • ${formatShortDate(transaction.date)}${timeTag}`;
 
   return (
-    <Pressable
+    <CashlyPressable
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.row,
         {
           backgroundColor: palette.surface,
           borderColor: palette.border,
-          opacity: pressed ? 0.78 : 1,
         },
       ]}
     >
@@ -109,7 +112,7 @@ export function TransactionRow({
         {prefix}
         {formatCurrency(transaction.amount, currencySymbol)}
       </Text>
-    </Pressable>
+    </CashlyPressable>
   );
 }
 

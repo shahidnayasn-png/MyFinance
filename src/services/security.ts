@@ -90,7 +90,7 @@ export async function authenticateWithBiometrics(): Promise<{
       };
     }
     const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Unlock MyFinance',
+      promptMessage: 'Unlock Cashly',
       fallbackLabel: 'Use PIN',
       cancelLabel: 'Cancel',
       disableDeviceFallback: false,

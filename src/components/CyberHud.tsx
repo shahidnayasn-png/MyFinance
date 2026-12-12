@@ -56,10 +56,10 @@ export function HudCard({
   const glowStyle: ViewStyle = glow
     ? {
         shadowColor: accent === 'red' ? CYBER_RED : CYBER_GREEN,
-        shadowOpacity: 0.35,
-        shadowRadius: 8,
+        shadowOpacity: 0.16,
+        shadowRadius: 5,
         shadowOffset: { width: 0, height: 0 },
-        elevation: 6,
+        elevation: 3,
       }
     : {};
 

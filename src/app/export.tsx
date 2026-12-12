@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CashlyPressable } from '@/components/CashlyMotion';
 import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { exportBackupToJson, pickAndParseBackupFile } from '@/services/backupService';
@@ -106,7 +107,7 @@ export default function ExportBackupScreen() {
           </Text>
         </View>
 
-        <Pressable
+        <CashlyPressable
           onPress={handleExportPDF}
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -123,9 +124,9 @@ export default function ExportBackupScreen() {
             </Text>
           </View>
           {busy === 'pdf' ? <ActivityIndicator color={palette.primary} /> : <Ionicons name="share-outline" size={20} color={palette.primary} />}
-        </Pressable>
+        </CashlyPressable>
 
-        <Pressable
+        <CashlyPressable
           onPress={handleExportCSV}
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -142,9 +143,9 @@ export default function ExportBackupScreen() {
             </Text>
           </View>
           {busy === 'csv' ? <ActivityIndicator color={palette.primary} /> : <Ionicons name="share-outline" size={20} color={palette.primary} />}
-        </Pressable>
+        </CashlyPressable>
 
-        <Pressable
+        <CashlyPressable
           onPress={handleBackupJson}
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -161,9 +162,9 @@ export default function ExportBackupScreen() {
             </Text>
           </View>
           {busy === 'backup' ? <ActivityIndicator color={palette.primary} /> : <Ionicons name="download-outline" size={20} color={palette.primary} />}
-        </Pressable>
+        </CashlyPressable>
 
-        <Pressable
+        <CashlyPressable
           onPress={handleRestoreJson}
           disabled={Boolean(busy)}
           style={[styles.actionCard, { backgroundColor: palette.surface, borderColor: palette.border }]}
@@ -176,11 +177,11 @@ export default function ExportBackupScreen() {
               Restore From JSON Backup
             </Text>
             <Text style={{ color: palette.textMuted, fontSize: 12, fontFamily: CYBER_FONTS.body }}>
-              Pick a previously exported MyFinance .json file
+              Pick a previously exported Cashly or MyFinance .json file
             </Text>
           </View>
           {busy === 'restore' ? <ActivityIndicator color={palette.primary} /> : <Ionicons name="folder-open-outline" size={20} color={palette.primary} />}
-        </Pressable>
+        </CashlyPressable>
 
         {lastMessage ? (
           <View style={[styles.successBanner, { backgroundColor: palette.incomeSoft }]}>

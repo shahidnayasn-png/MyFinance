@@ -18,6 +18,7 @@ import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { TabTransitionProvider } from '@/components/CashlyMotion';
 import { ScanlineOverlay } from '@/components/CyberHud';
 import { LockScreen } from '@/components/LockScreen';
 import { CYBER_FONTS } from '@/constants/financeTheme';
@@ -209,38 +210,44 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette.background }}>
-      <ThemeProvider value={navTheme}>
-        <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
-        {isLocked ? (
-          <LockScreen />
-        ) : (
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: palette.background },
-              headerTintColor: palette.primary,
-              headerTitleStyle: {
-                fontFamily: CYBER_FONTS.heading,
-                fontSize: 15,
-                color: palette.text,
-              },
-              headerShadowVisible: false,
-              contentStyle: { backgroundColor: palette.background },
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="accounts" options={{ title: 'Accounts & Wallets' }} />
-            <Stack.Screen name="budgets" options={{ title: 'Monthly Budgets' }} />
-            <Stack.Screen name="goals" options={{ title: 'Savings Goals' }} />
-            <Stack.Screen name="recurring" options={{ title: 'Recurring & Bills' }} />
-            <Stack.Screen name="loans" options={{ title: 'Loans & EMIs' }} />
-            <Stack.Screen name="export" options={{ title: 'Export, Backup & Restore' }} />
-            <Stack.Screen name="notifications" options={{ title: 'Notification Center' }} />
-            <Stack.Screen name="detected-transactions" options={{ title: 'Detected Transactions' }} />
-            <Stack.Screen name="settings" options={{ title: 'Security, Theme & Status' }} />
-          </Stack>
-        )}
-        <ScanlineOverlay palette={palette} />
-      </ThemeProvider>
+      <TabTransitionProvider>
+        <ThemeProvider value={navTheme}>
+          <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
+          {isLocked ? (
+            <LockScreen />
+          ) : (
+            <Stack
+              screenOptions={{
+                animation: 'slide_from_right',
+                animationDuration: 250,
+                gestureEnabled: true,
+                headerStyle: { backgroundColor: palette.background },
+                headerTintColor: palette.primary,
+                headerTitleStyle: {
+                  fontFamily: CYBER_FONTS.heading,
+                  fontSize: 15,
+                  color: palette.text,
+                },
+                headerShadowVisible: false,
+                contentStyle: { backgroundColor: palette.background },
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'none' }} />
+              <Stack.Screen name="accounts" options={{ title: 'Accounts & Wallets' }} />
+              <Stack.Screen name="budgets" options={{ title: 'Monthly Budgets' }} />
+              <Stack.Screen name="goals" options={{ title: 'Savings Goals' }} />
+              <Stack.Screen name="recurring" options={{ title: 'Recurring & Bills' }} />
+              <Stack.Screen name="loans" options={{ title: 'Loans & EMIs' }} />
+              <Stack.Screen name="calendar" options={{ title: 'Expense Calendar' }} />
+              <Stack.Screen name="export" options={{ title: 'Export, Backup & Restore' }} />
+              <Stack.Screen name="notifications" options={{ title: 'Reminders & Alerts' }} />
+              <Stack.Screen name="detected-transactions" options={{ title: 'Detected Bank SMS' }} />
+              <Stack.Screen name="settings" options={{ title: 'Cashly Settings' }} />
+            </Stack>
+          )}
+          <ScanlineOverlay palette={palette} />
+        </ThemeProvider>
+      </TabTransitionProvider>
     </GestureHandlerRootView>
   );
 }

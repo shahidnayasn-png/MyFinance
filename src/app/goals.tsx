@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedProgressBar, CashlyPressable } from '@/components/CashlyMotion';
 import {
   CYBER_FONTS,
   CYBER_RADII,
@@ -121,9 +122,12 @@ export default function GoalsScreen() {
                 <Text style={{ color: goalColor, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>{pct}%</Text>
               </View>
 
-              <View style={[styles.track, { backgroundColor: palette.surfaceMuted }]}>
-                <View style={[styles.fill, { width: `${pct}%`, backgroundColor: goalColor }]} />
-              </View>
+              <AnimatedProgressBar
+                percent={pct}
+                trackColor={palette.surfaceMuted}
+                fillColor={goalColor}
+                height={8}
+              />
 
               <View style={styles.goalFooter}>
                 <Text style={{ color: palette.textSecondary, fontSize: 12, fontFamily: CYBER_FONTS.body }}>

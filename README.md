@@ -1,6 +1,6 @@
-# MyFinance (Expo Go Ready — Offline Personal Finance App)
+# Cashly (Expo Go & Dev Build — Offline Personal Finance App)
 
-MyFinance is a complete, offline-first personal finance mobile application built with **Expo SDK 58**, **React Native**, **TypeScript**, **Expo Router**, **Expo SQLite**, and **Zustand**.
+Cashly is a complete, offline-first personal finance mobile application built with **Expo SDK 58**, **React Native**, **TypeScript**, **Expo Router**, **Expo SQLite**, **React Native Reanimated**, and **Zustand**.
 
 It is engineered for **one-click mobile testing on Android via Expo Go** — scan the QR code and start using every feature immediately without an internet connection or native build tools.
 

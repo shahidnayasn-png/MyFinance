@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedProgressBar, CashlyPressable } from '@/components/CashlyMotion';
 import {
   CYBER_FONTS,
   CYBER_RADII,
@@ -145,14 +146,12 @@ export default function BudgetsScreen() {
                   <Text style={{ color: barColor, fontSize: 14, fontFamily: CYBER_FONTS.headingBold }}>{pct}%</Text>
                 </View>
 
-                <View style={[styles.track, { backgroundColor: palette.surfaceMuted }]}>
-                  <View
-                    style={[
-                      styles.fill,
-                      { width: `${Math.min(100, pct)}%`, backgroundColor: barColor },
-                    ]}
-                  />
-                </View>
+                <AnimatedProgressBar
+                  percent={Math.min(100, pct)}
+                  trackColor={palette.surfaceMuted}
+                  fillColor={barColor}
+                  height={8}
+                />
                 {ratio >= 1 && (
                   <Text style={{ color: palette.expense, fontSize: 11, fontWeight: '700' }}>
                     Over budget by {formatCurrency(spent - b.limitAmount, currencySymbol)}

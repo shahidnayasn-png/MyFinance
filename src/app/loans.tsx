@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedProgressBar, CashlyPressable } from '@/components/CashlyMotion';
 import { CYBER_FONTS, CYBER_RADII } from '@/constants/financeTheme';
 import { usePalette } from '@/hooks/usePalette';
 import { useFinanceStore } from '@/store/useFinanceStore';
@@ -146,20 +147,24 @@ export default function LoansScreen() {
                 </View>
               </View>
 
-              <View style={[styles.track, { backgroundColor: palette.surfaceMuted }]}>
-                <View style={[styles.fill, { width: `${pct}%`, backgroundColor: palette.primary }]} />
-              </View>
+              <AnimatedProgressBar
+                percent={pct}
+                trackColor={palette.surfaceMuted}
+                fillColor={palette.primary}
+                height={8}
+              />
 
               <View style={styles.btnRow}>
                 {loan.status === 'active' && (
-                  <Pressable
+                  <CashlyPressable
+                    haptic
                     onPress={() => handlePayEmi(loan)}
                     style={[styles.actionBtn, { backgroundColor: palette.primary }]}
                   >
                     <Text style={{ color: palette.primaryText, fontSize: 11, fontFamily: CYBER_FONTS.headingBold }}>
                       PAY EMI
                     </Text>
-                  </Pressable>
+                  </CashlyPressable>
                 )}
                 <Pressable
                   onPress={() => setScheduleLoan(loan)}

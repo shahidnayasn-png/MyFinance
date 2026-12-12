@@ -60,25 +60,25 @@ export async function ensureNotificationChannelsAndCategories(): Promise<void> {
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL_DEFAULT, {
-        name: 'MyFinance Reminders',
+        name: 'Cashly Reminders',
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 200, 150, 200],
         sound: 'default',
       });
       await Notifications.setNotificationChannelAsync(CHANNEL_HIGH, {
-        name: 'MyFinance Urgent Bills & Alerts',
+        name: 'Cashly Urgent Bills & Alerts',
         importance: Notifications.AndroidImportance.MAX,
         vibrationPattern: [0, 350, 150, 350],
         sound: 'default',
         bypassDnd: false,
       });
       await Notifications.setNotificationChannelAsync(CHANNEL_GENTLE, {
-        name: 'MyFinance Gentle Reminders',
+        name: 'Cashly Gentle Reminders',
         importance: Notifications.AndroidImportance.DEFAULT,
         sound: 'default',
       });
       await Notifications.setNotificationChannelAsync(CHANNEL_SILENT, {
-        name: 'MyFinance Silent Reminders',
+        name: 'Cashly Silent Reminders',
         importance: Notifications.AndroidImportance.LOW,
         sound: null,
         enableVibrate: false,
@@ -267,7 +267,7 @@ export async function sendImmediateTestNotification(): Promise<{ ok: boolean; er
   try {
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'MyFinance Smart Alerts Active',
+        title: 'Cashly Smart Alerts Active',
         body: 'Action buttons (Complete, Snooze, Dismiss) and offline schedules are working.',
         categoryIdentifier: CATEGORY_REMINDER,
         data: { kind: 'test_alert', targetRoute: '/notifications' },
@@ -452,7 +452,7 @@ export async function reconcileAllSmartNotifications(params: {
       await Notifications.scheduleNotificationAsync({
         content: {
           title: 'Daily Financial Summary',
-          body: 'Tap to review today’s income, expenses, and budget status in MyFinance.',
+          body: 'Tap to review today’s income, expenses, and budget status in Cashly.',
           sound: resolveSoundOption(params.prefs.defaultSound, params.prefs.dndEnabled),
           categoryIdentifier: CATEGORY_ALERT,
           data: {

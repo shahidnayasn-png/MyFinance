@@ -43,20 +43,20 @@ export async function exportTransactionsToCSV(params: {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `myfinance-transactions-${getTodayISO()}.csv`;
+      a.download = `cashly-transactions-${getTodayISO()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       return { ok: true };
     }
 
-    const file = new File(Paths.cache, `myfinance-transactions-${getTodayISO()}.csv`);
+    const file = new File(Paths.cache, `cashly-transactions-${getTodayISO()}.csv`);
     file.create({ overwrite: true });
     await file.write(csv);
 
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, {
         mimeType: 'text/csv',
-        dialogTitle: 'Export MyFinance CSV',
+        dialogTitle: 'Export Cashly CSV',
         UTI: 'public.comma-separated-values-text',
       });
     }
@@ -122,7 +122,7 @@ export async function exportFinancialReportToPDF(params: {
           </style>
         </head>
         <body>
-          <h1>MyFinance Statement</h1>
+          <h1>Cashly Statement</h1>
           <div class="sub">Period: ${params.periodLabel} • Generated on ${getTodayISO()} (Offline Local Report)</div>
           <div class="cards">
             <div class="card">
@@ -165,7 +165,7 @@ export async function exportFinancialReportToPDF(params: {
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(uri, {
         mimeType: 'application/pdf',
-        dialogTitle: 'Share MyFinance PDF Statement',
+        dialogTitle: 'Share Cashly PDF Statement',
         UTI: 'com.adobe.pdf',
       });
     }

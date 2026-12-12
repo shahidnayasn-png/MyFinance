@@ -1110,8 +1110,12 @@ export async function dbSetSetting(key: string, value: string) {
 }
 
 export async function dbRestoreBackup(payload: BackupPayload) {
-  if (payload?.app !== 'MyFinance' || !payload?.data || payload.schemaVersion > SCHEMA_VERSION) {
-    throw new Error('Invalid or unsupported MyFinance backup file.');
+  if (
+    (payload?.app !== 'Cashly' && payload?.app !== 'MyFinance') ||
+    !payload?.data ||
+    payload.schemaVersion > SCHEMA_VERSION
+  ) {
+    throw new Error('Invalid or unsupported Cashly backup file.');
   }
   const db = await getDb();
   await db.withExclusiveTransactionAsync(async (txn) => {
